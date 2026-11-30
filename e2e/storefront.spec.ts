@@ -28,8 +28,8 @@ test.describe("storefront", () => {
     await page.goto("/cart");
     await expect(page.getByTestId("cart-lines")).toContainText("Lumière");
     await page.getByRole("button", { name: /Increase Lumière/ }).click();
-    await expect(page.getByTestId("line-qty")).toHaveText("2");
-    await expect(page.getByTestId("free-delivery")).toBeVisible();
+    await expect(page.getByTestId("cart-lines").getByTestId("line-qty")).toHaveText("2");
+    await expect(page.getByTestId("free-delivery").filter({ visible: true })).toBeVisible();
     await noHorizontalScroll(page);
 
     await page.getByTestId("checkout-link").click();
@@ -96,7 +96,7 @@ test.describe("storefront", () => {
     await page.goto("/shop?q=zzzznotathing");
     await expect(page.getByText("Nothing matches, yet")).toBeVisible();
     await page.goto("/cart");
-    await expect(page.getByText(/Your bag is empty|Your bag/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Your bag/ })).toBeVisible();
   });
 
   test("mobile menu and search sheet", async ({ page }) => {
@@ -152,4 +152,37 @@ test("consent banner shows first and remembers the choice", async ({ page }) => 
   await page.reload();
   await expect(page.getByTestId("consent-banner")).toBeHidden();
   expect(analytics).toHaveLength(0);
+});
+
+test("bag and favourites open as sheets (75% of the screen on phones) and close slowly", async ({ page }, info) => {
+  await noConsent(page);
+  await page.goto("/product/glow-tonic-lactic-acid");
+  await page.getByRole("button", { name: /add to bag/i }).first().click();
+  await expect(page.getByTestId("bag-count")).toHaveText("1");
+
+  await page.getByTestId("bag-link").click();
+  const bag = page.getByTestId("bag");
+  await expect(bag).toHaveAttribute("data-state", "open");
+  await expect(page).not.toHaveURL(/\/cart/);
+  await page.waitForTimeout(700);
+  const panel = (await bag.locator("> div").nth(1).boundingBox())!;
+  const vp = page.viewportSize()!;
+  if (info.project.name === "mobile") expect(Math.abs(panel.height / vp.height - 0.75)).toBeLessThan(0.02);
+  else expect(panel.width).toBeLessThan(vp.width / 2);
+
+  await bag.getByRole("button", { name: /^Increase Glow/ }).click();
+  await expect(page.getByTestId("bag-count")).toHaveText("2");
+  await page.keyboard.press("Escape");
+  await expect(bag).toHaveAttribute("data-state", "closed");
+  await expect(bag).toBeHidden();
+
+  if (info.project.name === "mobile") {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("button", { name: "Favourites" }).click();
+  } else await page.getByTestId("favourites-link").click();
+  const fav = page.getByTestId("favourites");
+  await expect(fav).toHaveAttribute("data-state", "open");
+  await expect(fav.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.mouse.click(5, 5); // tap outside
+  await expect(fav).toBeHidden();
 });

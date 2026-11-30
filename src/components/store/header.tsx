@@ -3,25 +3,12 @@ import { Suspense } from "react";
 import { Heart, ShoppingBag, User } from "lucide-react";
 import { Wordmark } from "@/components/brand/logo";
 import { getSession, isAdminSession } from "@/features/auth/session";
-import { cartCount, getCurrentCartLines } from "@/features/cart/service";
+import { FavouritesSheet } from "@/features/account/components/favourites-sheet";
+import { BagSheet } from "@/features/cart/components/bag-sheet";
 import { initials } from "@/lib/format";
 import { MobileMenu, NavLinks, SearchButton } from "./header-menus";
 
 const iconBtn = "relative grid size-11 place-items-center rounded-full hover:bg-mist";
-
-async function BagLink() {
-  const count = cartCount(await getCurrentCartLines());
-  return (
-    <Link href="/cart" className={iconBtn} aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`} data-testid="bag-link">
-      <ShoppingBag className="size-[19px]" strokeWidth={1.4} />
-      {count > 0 ? (
-        <span data-testid="bag-count" className="absolute top-1.5 right-1 grid min-w-[18px] place-items-center rounded-full bg-espresso px-1 text-[10px] leading-[18px] text-ivory">
-          {count > 99 ? "99+" : count}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
 
 const BagFallback = () => (
   <Link href="/cart" className={iconBtn} aria-label="Bag">
@@ -79,16 +66,22 @@ export function Header() {
           <Suspense fallback={<span className="size-11" />}>
             <SearchButton />
           </Suspense>
-          <Link href="/account/favourites" className={`${iconBtn} hidden sm:grid`} aria-label="Favourites">
-            <Heart className="size-[19px]" strokeWidth={1.4} />
-          </Link>
+          <Suspense
+            fallback={
+              <Link href="/account/favourites" className={`${iconBtn} hidden sm:grid`} aria-label="Favourites">
+                <Heart className="size-[19px]" strokeWidth={1.4} />
+              </Link>
+            }
+          >
+            <FavouritesSheet className={`${iconBtn} hidden sm:grid`} />
+          </Suspense>
           <span className="hidden sm:contents">
             <Suspense fallback={<AccountFallback />}>
               <AccountLink />
             </Suspense>
           </span>
           <Suspense fallback={<BagFallback />}>
-            <BagLink />
+            <BagSheet className={iconBtn} />
           </Suspense>
         </div>
       </div>

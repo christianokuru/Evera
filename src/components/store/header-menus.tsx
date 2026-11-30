@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { Wordmark } from "@/components/brand/logo";
 import { NAV, SEARCH_SUGGESTIONS } from "./nav";
+import { openSheet } from "@/components/shared/sheet";
 import { SearchForm } from "./search-form";
 
 function useDialog() {
@@ -43,6 +44,16 @@ export function MobileMenu() {
             ))}
           </nav>
           <div className="mt-auto grid grid-cols-2 gap-3 pt-8 text-[14px]">
+            <button
+              type="button"
+              className="chip col-span-2 justify-center"
+              onClick={() => {
+                ref.current?.close();
+                openSheet("favourites");
+              }}
+            >
+              Favourites
+            </button>
             <Link href="/account" className="chip justify-center">
               My account
             </Link>
