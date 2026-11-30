@@ -110,7 +110,7 @@ export function BuyBox({ productName, variants, freeFromKobo }: { productName: s
           aria-hidden={!showBar}
           className={cn(
             "fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 px-4 pt-3 pb-safe backdrop-blur transition-transform duration-300 md:hidden",
-            showBar ? "translate-y-0" : "pointer-events-none translate-y-full",
+            showBar ? "translate-y-0" : "pointer-events-none invisible translate-y-full",
           )}
         >
           <div className="flex items-center gap-3">

@@ -1,47 +1,78 @@
-# OpenNext Starter
+# Evéra
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Luxury skincare for melanin-rich skin, Lagos. *Your skin's quiet luxury.*
 
-## Getting Started
+Next.js 16 on **Cloudflare Workers** (OpenNext) · Neon Postgres via **Hyperdrive** · Drizzle · Better Auth · R2 · Paystack (NGN) · Resend · Tailwind v4.
+How it's built: [ARCHITECTURE.md](./ARCHITECTURE.md). Working rules for Claude: [CLAUDE.md](./CLAUDE.md).
 
-Read the documentation at https://opennext.js.org/cloudflare.
-
-## Develop
-
-Run the Next.js development server:
+## Setup
 
 ```bash
-npm run dev
-# or similar package manager command
+npm install
+cp .env.example .env.local      # fill in (Neon DEV branch URLs)
+npm run db:migrate              # create tables on the dev branch
+npm run seed                    # catalogue, rituals, delivery areas, WELCOME10
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without `PAYSTACK_SECRET_KEY`, checkout shows a friendly "payment isn't switched on" message and returns the stock.
+Without `RESEND_API_KEY`, emails (and verification links) are printed in the terminal.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-## Preview
+| Command | What it does |
+|---|---|
+| `npm run dev` | Next.js dev server (bindings via `wrangler`, DB = dev branch) |
+| `npm run preview` | Build and run in the real Workers runtime locally (fills the local page cache) |
+| `npm run deploy` | Build and deploy to Cloudflare |
+| `npm run typecheck` / `npm run lint` | Must pass before every push |
+| `npm test` | Vitest integration tests on the Neon **dev** branch (`TEST_DATABASE_URL`) |
+| `npm run test:e2e` | Playwright (mobile first) against a running `dev` or `preview` |
+| `npm run db:generate` / `db:migrate` | Drizzle migrations |
+| `npm run seed` | Seed the dev branch (refuses the live DB) |
+| `npm run cf-typegen` | Regenerate binding types after editing `wrangler.jsonc` |
 
-Preview the application locally on the Cloudflare runtime:
+## Cloudflare resources (`wrangler.jsonc`)
 
-```bash
-npm run preview
-# or similar package manager command
-```
+| Binding | Resource | Purpose |
+|---|---|---|
+| `HYPERDRIVE` | Hyperdrive `evera-db` → Neon **main** | Database |
+| `IMAGES_BUCKET` | R2 `evera-images` | Uploaded product photos (`/media/…`) |
+| `NEXT_INC_CACHE_R2_BUCKET` | R2 `evera-cache` | Page/data cache |
+| `NEXT_TAG_CACHE_D1` | D1 `evera-tag-cache` | Cache tags (`revalidateTag`) |
+| `IMAGES` | Cloudflare Images | Upload validation + WebP, `next/image` |
+| `WORKER_SELF_REFERENCE` | this Worker | OpenNext cache |
+| Cron `15 6 * * *` | `worker.ts` → `/api/cron/daily` | Daily jobs (07:15 Lagos) |
 
 ## Deploy
 
-Deploy the application to Cloudflare:
+1. Migrations on live, once per new migration: `DATABASE_URL="<Neon main URL>" npx drizzle-kit migrate`
+2. Secrets (once): `npx wrangler secret put NAME` for `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAIL`, `CRON_SECRET`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+3. Build-time values in `.env.production` (or the shell) on the machine you deploy from: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, optional `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_CF_BEACON_TOKEN`, `NEXT_PUBLIC_MEDIA_URL`.
+4. `wrangler login`, then `npm run deploy`.
+5. Check `https://<site>/api/health` → `{"ok":true,"database":"up"}`.
+
+## Go-live checklist
+
+- [ ] Paystack **live** key set; webhook URL `https://<site>/api/webhooks/paystack` saved in Paystack
+- [ ] Place a real ₦ order on a hidden test product, then refund it
+- [ ] Resend domain verified; `EMAIL_FROM` uses it
+- [ ] Admin signs up with `ADMIN_EMAIL` on the live site and verifies the email
+- [ ] Admin → Settings: WhatsApp number and banner
+- [ ] Admin → Order alerts: turn on and send a test (laptop Chrome/Edge, Android Chrome; iPhone only from the Home Screen icon)
+- [ ] Replace placeholder contact details in `src/lib/site.ts` (email, Instagram) and the policy pages if needed
+- [ ] Custom domain on Cloudflare; update `NEXT_PUBLIC_APP_URL` / `BETTER_AUTH_URL` and redeploy
+- [ ] Google Search Console: submit `/sitemap.xml`
+
+## Working in a Claude Code cloud sandbox
+
+The sandbox blocks raw Postgres (port 5432). `scripts/pg-ws-bridge.mjs` tunnels Postgres over a WebSocket (port 443):
 
 ```bash
-npm run deploy
-# or similar package manager command
+node --env-file=.env.local scripts/pg-ws-bridge.mjs &                      # localhost:5433 → Neon dev
+node --env-file=.env.local scripts/bridge-run.mjs npm run dev              # any command, DB URLs → bridge
 ```
 
-## Learn More
+Deploys can't complete from the sandbox; deploy from your computer.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Photos: Unsplash License (free). Made with love by [Kylva](https://kylva.com).

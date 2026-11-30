@@ -1,0 +1,26 @@
+@AGENTS.md
+
+# Evéra · working rules
+
+Read `ARCHITECTURE.md` (the approved architecture) and `README.md` (setup, deploy, go-live) first.
+
+## Owner
+- Short answers in plain English, no jargon.
+- Questions get answers only. Never code or change anything unless asked.
+- Always commit and push to `main`. Deploys only with the owner's explicit "yes, deploy" (the owner deploys from their computer).
+- Work only in this repository.
+
+## Must
+- Three tiers: pages/components → `features/*/actions|service` → `features/*/repository` (only repositories touch Drizzle). `server-only` on server modules; no stray exports from `"use server"` files.
+- `getDb()` is per request (WeakMap on the Worker `ctx`). Never cache DB clients at module level. Anything touching the DB must run at request time (`await connection()` / params / session first), never during `next build`.
+- Money in **kobo** integers, **NGN only**. Dates shown in `Africa/Lagos`.
+- Server computes all prices; clients send ids + quantities. Zod on every input.
+- `requireAdmin()` in every admin page, action and route (404 otherwise). Customer queries scoped by session user/verified email in SQL.
+- `"use cache"` + `cacheTag("catalogue")` for catalogue reads; dynamic reads inside `<Suspense>`; admin edits call `updateTag`.
+- Buttons are pills; use `useConfirm()` (never `window.confirm()`), `toast` / `toastResult`.
+- Design: Cormorant Garamond (display) + Jost (text); espresso/ivory/cream/blush/taupe, gold only as an accent. Typography leads.
+- Before every push: `npm run typecheck && npm run lint` and `npx opennextjs-cloudflare build` pass.
+- Tests and local work use the Neon **dev** branch only (`TEST_DATABASE_URL`). Never run tests, seeds or scripts against the live **main** branch.
+- Test in the Workers runtime with `npm run preview` (not plain `wrangler dev`, which skips filling the local cache and every page fails).
+- Never commit `.env*` (except `.env.example`), `.dev.vars`, secrets or personal emails.
+- After `wrangler.jsonc` changes: `npm run cf-typegen`.

@@ -1,9 +1,7 @@
 # Evéra · Architecture
 
-Evéra is a luxury skincare e-commerce site (portfolio project).
-Tagline: *Your skin's quiet luxury.*
-
-This file is the agreed plan. Change it only when the owner approves.
+Evéra is a luxury skincare e-commerce site (portfolio project). Tagline: *Your skin's quiet luxury.*
+This file is the agreed plan and describes what is built. Change it only when the owner approves.
 
 ---
 
@@ -11,36 +9,38 @@ This file is the agreed plan. Change it only when the owner approves.
 
 | Concern | Choice |
 |---|---|
-| Framework | Next.js 16 (App Router) + TypeScript + React 19 |
-| Hosting | Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`) |
-| Database | Neon Postgres, reached through Cloudflare Hyperdrive |
-| ORM | Drizzle (`drizzle-orm`, `drizzle-kit`) |
-| Auth | Better Auth (email/password + Google), roles `customer` / `admin` |
-| File storage | Cloudflare R2 (product images) |
-| Page cache | OpenNext incremental cache in R2 |
-| UI | Tailwind CSS v4, shadcn/ui (Base UI), lucide-react, Lenis smooth scroll |
-| Validation | Zod |
-| Payments | Paystack (NGN, test mode) |
-| Email | Resend |
+| Framework | Next.js 16 (App Router, Cache Components + Partial Prefetching) + TypeScript + React 19 |
+| Hosting | Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`), custom entry `worker.ts` |
+| Database | Neon Postgres, reached through Cloudflare Hyperdrive with `pg` |
+| ORM | Drizzle (`drizzle-orm`, `drizzle-kit`), snake_case columns |
+| Auth | Better Auth (email/password with required verification, optional Google); single admin = `ADMIN_EMAIL` |
+| Files | Cloudflare R2 (`IMAGES_BUCKET`), validated + re-encoded with the Cloudflare Images binding |
+| Page cache | OpenNext R2 incremental cache + D1 tag cache |
+| UI | Tailwind CSS v4, shadcn button (Base UI), native `<dialog>`, lucide-react, Lenis |
+| Validation | Zod on every action, route and webhook |
+| Payments | Paystack (NGN only) via `fetch` |
+| Email | Resend via `fetch` (logged to console without a key) |
+| Alerts | Web Push with WebCrypto (VAPID + aes128gcm), admin devices only |
+| Jobs | Cloudflare Cron Trigger → `/api/cron/daily` |
+| Tests | Vitest (integration, Neon dev branch) + Playwright (mobile first) |
 
 ---
 
 ## 2. System overview
 
 ```
-Browser (customer / admin)
+Browser (customer / admin, service worker for offline + alerts)
         │  HTTPS
         ▼
-Cloudflare Worker ── Next.js app (pages, server actions, API routes)
-   │            │             │              │            │
-   ▼            ▼             ▼              ▼            ▼
-Hyperdrive    R2 bucket     R2 bucket      Paystack     Resend
-   │          (images)      (page cache)   (payments)   (email)
-   ▼
- Neon Postgres
+Cloudflare Worker `evera` (worker.ts → OpenNext → Next.js)
+   ├─ Hyperdrive ──► Neon Postgres (main; dev branch locally and in tests)
+   ├─ R2 evera-images (uploads) · R2 evera-cache (pages) · D1 evera-tag-cache (tags) · Images binding
+   ├─ Paystack (initialize, verify) ◄── webhook /api/webhooks/paystack
+   ├─ Resend (emails) · Push services (FCM / Mozilla / Apple / Windows)
+   └─ Cron 06:15 UTC (07:15 Lagos) → daily jobs
 ```
 
-One deployable app (a **modular monolith**) with **three layers** inside it.
+One deployable app (a **modular monolith**) with **three layers** inside each feature.
 
 ---
 
@@ -48,163 +48,150 @@ One deployable app (a **modular monolith**) with **three layers** inside it.
 
 | Tier | Job | Lives in |
 |---|---|---|
-| 1. Presentation | Pages and UI; no business rules, no database access | `src/app/`, `src/components/`, `features/*/components/` |
-| 2. Business logic | Rules: pricing, stock, checkout, permissions | `features/*/service.ts` |
-| 3. Data | Database reads and writes only | `features/*/repository.ts`, `src/db/` |
+| 1. Presentation | Pages and UI; no business rules, no Drizzle | `src/app/`, `src/components/`, `src/features/*/components/` |
+| 2. Business logic | Pricing, stock, checkout, settlement, permissions | `src/features/*/service.ts`, `pricing.ts`, `quiz.ts`, `cron.ts`, `actions.ts` (validate + call services) |
+| 3. Data | Database reads and writes | `src/features/*/repository.ts`, `src/db/` |
 
-**Rules**
-- Pages and components never import Drizzle or `src/db`. They call actions or services.
-- `actions.ts` (server actions) validate input with Zod, check the session, then call the service.
-- Services hold the rules and call repositories. Services never render UI.
-- Repositories are the only code that touches Drizzle.
-- All server-only modules import `server-only`.
+Rules: pages never import Drizzle; actions validate with Zod and check the session; only repositories (plus the small infrastructure helpers `lib/rate-limit.ts` and `lib/push.ts`, which own their own tables) touch Drizzle; every server module imports `server-only`; `"use server"` files export only actions.
 
 ---
 
 ## 4. Folder structure
 
 ```
+worker.ts                 custom Worker entry (fetch + scheduled)
 src/
   app/
-    (shop)/            home, shop, product/[slug], cart, checkout, account
-    (auth)/            sign-in, sign-up, reset-password
-    admin/             dashboard, products, orders, customers
-    api/
-      auth/[...all]/   Better Auth handler
-      webhooks/paystack/
+    (shop)/               home, shop, category, concerns, product, rituals, cart, checkout(+complete),
+                          track, quiz(+results), journal, info pages, account/*
+    (auth)/               sign-in, sign-up, forgot-password, reset-password
+    admin/                dashboard, orders(+detail, slip), products(+edit), categories, rituals, coupons,
+                          reviews, customers(+profile), abandoned, shipping, subscribers, settings
+    api/                  auth, webhooks/paystack, cron/daily, health, admin/{upload,push,orders.csv,subscribers.csv}
+    media/[...key]        serves R2 uploads
+    auth/after            post sign-in hop (admin → /admin, customers → safe `next`)
+    sitemap, robots, manifest, icons, opengraph-image, not-found, error, offline
   features/
-    catalogue/         products, categories, skin concerns
-    cart/
-    checkout/          orders, Paystack
-    reviews/
-    wishlist/
-    quiz/              "find my routine"
-    auth/              session helpers, requireUser, requireAdmin
-  db/
-    schema/            Drizzle tables
-    index.ts           getDb() (see section 6)
-  lib/                 money, dates, email, storage, env
-  components/
-    ui/                shadcn components
-```
-
-Each feature folder:
-
-```
-features/<name>/
-  actions.ts       server actions (entry point from UI)
-  service.ts       business rules
-  repository.ts    database queries
-  schema.ts        Zod input schemas
-  components/      UI used only by this feature
+    catalogue/            cached reads, filters, product/bundle UI
+    cart/                 guest-first cart (httpOnly cookie), add/update
+    checkout/             pricing (quote), orders, Paystack settlement, actions, UI
+    account/              orders, rewards, favourites, addresses, privacy (export/delete)
+    reviews/              verified-buyer reviews (moderated)
+    growth/               newsletter, back-in-stock, quiz, daily cron jobs
+    admin/                dashboard data, admin actions, admin UI
+    auth/                 Better Auth instance, session helpers, forms
+  db/schema/              auth.ts (Better Auth) + store.ts
+  lib/                    money, format, csv, crypto, email, paystack, push, storage, rate-limit, site, skin, validation
+  content/                journal articles, FAQ
+drizzle/                  migrations
+scripts/                  seed.ts, pg-ws-bridge.mjs + bridge-run.mjs (cloud sandbox only)
+tests/ · e2e/             Vitest · Playwright
 ```
 
 ---
 
 ## 5. Data model (main tables)
 
-- `user`, `session`, `account`, `verification`: managed by Better Auth; `user.role` is `customer` or `admin`
-- `product`: name, slug, description, ingredients, how-to-use, size, price (kobo), stock, status (active/hidden)
-- `category`, `skin_concern`, plus link tables to `product`
-- `product_image`: R2 key, alt text, sort order
-- `cart`, `cart_item`: guest carts keyed by a cookie; merged into the user's cart on sign-in
-- `order`, `order_item`: snapshot of name and unit price at purchase time
-- `payment`: Paystack reference, amount, status
-- `review`, `wishlist_item`, `address`
+- Better Auth: `user`, `session`, `account`, `verification`, `rate_limit`
+- Customers: `profile` (phone, marketing opt-in, skin type/concerns), `address`
+- Catalogue: `category`, `concern`, `product` (tagline, ingredients, how-to-use, skin types, ritual step, days of supply), `product_variant` (price kobo, compare-at, stock ≥ 0), `product_image`, `product_concern`, `product_pairing`, `bundle` + `bundle_item` (rituals)
+- Delivery: `shipping_zone` (fee, free-over, ETA)
+- Cart: `cart` (cookie token, reminders sent ≤ 2), `cart_item` (variant XOR bundle, qty 1–10)
+- Orders: `order` (unguessable number `EV-XXXX-XXXX`, status, kobo totals, NGN only), `order_item` (name/price snapshot), `order_reservation` (stock held per variant), `order_event` (timeline), `payment` (our reference, verified amount, flags)
+- Codes: `coupon` (welcome/manual/influencer/referral/personal), `coupon_redemption` (once per email), `referral_code`, `referral_reward` (once per friend)
+- Engagement: `review`, `favourite`, `subscriber`, `stock_alert`, `quiz_result`, `push_subscription`, `reminder_log`
+- Settings & limits: `store_settings` (singleton), `throttle`
+
+DB check constraints guard money ≥ 0, prices > 0, stock ≥ 0, quantities, statuses and NGN.
 
 ---
 
 ## 6. How the app talks to Neon from Cloudflare
 
 ```
-Worker (per request) ──► Hyperdrive (Cloudflare edge) ──► Neon Postgres
-        pg client          pooled, warm connections        dev or main branch
+Worker request ──► Hyperdrive (pooled, near Neon) ──► Neon Postgres (main)
+   pg client                                          dev branch locally
 ```
 
-1. **Hyperdrive** is a Cloudflare service that sits between the Worker and Neon.
-   It keeps a pool of open connections to Neon close to the database, so each
-   request skips the slow connect/TLS/auth handshake.
-2. The Worker gets a `HYPERDRIVE` binding (set in `wrangler.jsonc`). Its
-   `connectionString` points at Hyperdrive, not directly at Neon. The real
-   Neon URL is stored only inside the Hyperdrive config in Cloudflare.
-3. The app uses the standard Postgres driver (`pg`) with Drizzle's
-   `node-postgres` adapter. This supports full **transactions**, which
-   checkout needs (create order + reduce stock together).
-4. A Worker cannot reuse a connection across requests, so `getDb()` creates a
-   client **per request**, cached for that request with React `cache()`:
+1. The Worker has a `HYPERDRIVE` binding; its `connectionString` points at Hyperdrive. The real Neon URL lives only in the Hyperdrive config.
+2. `pg` + Drizzle `node-postgres` gives real transactions and `SELECT … FOR UPDATE` (checkout and settlement need them).
+3. Workers forbid sharing sockets between requests, so `getDb()` keeps **one client per request**, keyed by the request's `ExecutionContext` in a `WeakMap` (`maxUses: 1`). Better Auth is created per request the same way.
 
    ```ts
-   // src/db/index.ts (sketch)
-   import "server-only";
-   import { cache } from "react";
-   import { getCloudflareContext } from "@opennextjs/cloudflare";
-   import { drizzle } from "drizzle-orm/node-postgres";
-   import { Pool } from "pg";
-   import * as schema from "./schema";
-
-   export const getDb = cache(() => {
-     const { env } = getCloudflareContext();
-     const pool = new Pool({
-       connectionString: env.HYPERDRIVE.connectionString,
-       maxUses: 1, // never reuse a connection across requests
-     });
-     return drizzle({ client: pool, schema });
-   });
+   const perRequest = new WeakMap<object, Database>();
+   export function getDb() {
+     const { env, ctx } = getCloudflareContext();
+     let db = perRequest.get(ctx);
+     if (!db) perRequest.set(ctx, (db = createDb(env.HYPERDRIVE.connectionString)));
+     return db;
+   }
    ```
-
-5. **Local development:** `wrangler.jsonc` sets Hyperdrive's
-   `localConnectionString` to the **Neon dev branch**, so `npm run dev` and
-   `npm run preview` talk straight to dev. Live traffic uses the **main**
-   branch through Hyperdrive.
-6. **Migrations** (`drizzle-kit`) run from a developer machine or CI directly
-   against Neon (not through the Worker), dev branch first.
+4. Anything that reads the database runs at request time (`await connection()`, `await params`/`searchParams`, or a session read first), never during `next build`.
+5. Local dev and `npm run preview`: Hyperdrive's `localConnectionString` is the **dev** branch. Migrations run with drizzle-kit directly against Neon (dev first, then main).
 
 ---
 
-## 7. Core rules
+## 7. Security model
 
-- **Money:** integers in **kobo** (₦1 = 100 kobo), NGN only. Format only for display.
-- **Dates:** stored in UTC, shown in `Africa/Lagos`.
-- **Pricing:** the server computes every price and total. The client sends only ids and quantities.
-- **Validation:** Zod on every action, route and webhook input.
-- **Admin:** `requireAdmin()` at the top of every admin page, action and route; non-admins get 404.
-- **Customer data:** every customer query is filtered by the signed-in user's id in SQL.
-- **Secrets:** stored as Cloudflare secrets / `.dev.vars` locally; never committed.
+- **Server owns money.** Clients send ids + quantities only; prices, discounts, delivery and totals come from `quote()` in kobo.
+- **Checkout transaction:** quote → atomic stock reservation (`UPDATE … WHERE stock >= qty`, ids sorted to avoid deadlocks) → coupon use (atomic, max uses) → order + items + reservations + payment + event. 60-minute payment window; expiry returns stock and the coupon (on checkout and daily).
+- **Payment settlement:** never trust the redirect. Verify server-to-server by our reference; lock order then payment; paid only if status, NGN and the exact amount match; idempotent; late payments re-reserve stock or get flagged; duplicate/mismatched payments are recorded, flagged, emailed and pushed to the admin.
+- **Webhook:** HMAC-SHA512 of the raw body with the secret key (WebCrypto), constant-time compare, then re-verify.
+- **Auth:** email verification required; passwords 8–128; sessions revoked on reset/change; Better Auth DB rate limits; safe `next` (no open redirects).
+- **Admin:** `requireAdmin()` on every admin page, action and route; everyone else gets a 404 (pages show not-found + `noindex`, APIs return 404).
+- **Customers:** every query is scoped in SQL to the signed-in user's id or verified email; guest tracking needs order number + email and is rate limited.
+- **Rate limits** (Postgres fixed window): cart, quote, checkout, retry pay, track, reviews, newsletter, quiz, stock alerts, uploads, profile, export, delete.
+- **Uploads:** admin only; file type sniffed from bytes; Images binding checks size ≥ 400px and re-encodes to WebP (drops EXIF/GPS); random keys; ≤ 4 MB.
+- **Push:** only the verified admin's devices; endpoints must be https on known push services (no SSRF); 404/410 subscriptions dropped; the service worker only opens same-origin URLs.
+- **Output safety:** LIKE wildcards escaped, JSON-LD `<` escaped, CSV formula injection neutralised.
+- **Headers:** CSP (frame-ancestors none, object-src none), HSTS + upgrade-insecure-requests on https, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, no `x-powered-by`.
+- **Privacy (NDPA/GDPR):** marketing toggle, JSON data export, account deletion with password (orders kept with `user_id` null; admin can't be deleted).
 
 ---
 
 ## 8. Checkout flow
 
-1. Customer clicks **Pay**. Server re-reads prices and stock, creates a `pending` order in a transaction.
-2. Server initialises a Paystack transaction and redirects to Paystack.
-3. Paystack calls `POST /api/webhooks/paystack`. Server verifies the signature.
-4. In a transaction: order → `paid`, stock reduced, payment saved. Then Resend sends the confirmation email.
-5. The "thank you" page only reads the order status; it never marks anything as paid.
-   Webhooks are idempotent (same Paystack reference processed once).
+1. Bag (cookie cart) → `/checkout`: email first (saved for the abandoned-bag reminder), phone, delivery area, address, optional gift note, code. Totals are live from the server.
+2. `placeOrder` → `createOrder` (one transaction, §7) → `startPayment` → redirect to Paystack. If payment can't start, the order is cancelled, stock returned, the bag kept.
+3. Paystack webhook and `/checkout/complete?reference=` both call `settlePayment` (idempotent). The complete page only shows paid after verification, then clears the bag.
+4. After commit: confirmation email, admin email + push, referral reward if any.
+5. Admin moves the order: Confirmed → Preparing → Shipped (courier + tracking required) → Delivered; cancel/refund ask for confirmation, return stock before shipping, and email the customer. Every change is on the order timeline.
 
 ---
 
 ## 9. Caching and performance
 
-- Catalogue reads (product, category, home sections) use `"use cache"` + `cacheTag`; admin edits call `revalidateTag`.
-- Cart, account, checkout and admin are dynamic (never cached), wrapped in `<Suspense>`.
-- OpenNext incremental cache is stored in R2.
-- Product images are served from R2 at fixed sizes.
+- Catalogue reads use `"use cache"` + `cacheTag("catalogue")`. Cards and product pages (which carry stock) use `cacheLife("minutes")`; categories, concerns and zones `days`. Bag and checkout always read live stock.
+- Admin edits call `updateTag("catalogue")` (read-your-writes); settings use the `settings` tag.
+- Cache data is stored in R2; tags in D1. `npm run deploy`/`preview` populate them.
+- Static shell (header/footer) + streamed dynamic parts in `<Suspense>`; images via `next/image` (Cloudflare Images), AVIF/WebP, priority hero.
 
 ---
 
-## 10. Environments
+## 10. SEO
+
+Per-page metadata + canonical URLs, Open Graph/Twitter image, `metadataBase`; JSON-LD for Organization, WebSite (SearchAction), Product (offers, availability, ratings/reviews), BreadcrumbList, Article, FAQPage; `sitemap.xml` (products, categories, concerns, rituals, articles, info pages); `robots.txt` (blocks admin, account, checkout, cart, api); unknown slugs render not-found with `noindex`; four journal guides targeting Nigerian searches; one H1 per page; descriptive alt text.
+
+---
+
+## 11. Environments
 
 | Environment | Database | Where |
 |---|---|---|
-| Local dev / tests | Neon **dev** branch | `npm run dev`, `npm run preview` |
-| Production | Neon **main** branch | Cloudflare Worker `evera` |
+| Local dev, preview, tests | Neon **dev** branch | `npm run dev`, `npm run preview`, `npm test`, `npm run test:e2e` |
+| Production | Neon **main** branch (through Hyperdrive) | Cloudflare Worker `evera` |
 
-Tests and scripts never run against the main branch.
+Tests refuse to run without `TEST_DATABASE_URL` or against `LIVE_DATABASE_URL`.
 
 ---
 
-## 11. Definition of done (every push)
+## 12. Tests
 
-`npm run typecheck && npm run lint` pass and `npx opennextjs-cloudflare build` succeeds.
-Commit and push to `main`.
+- **Vitest** (real dev DB): concurrent checkouts never oversell; expiry returns stock; idempotent settlement + timeline; amount and currency mismatch flagged; failed payment; late payment accepted/flagged; duplicate payment; coupon once per email; welcome first order only; referral (no self, one reward); push allowlist, admin-only delivery, expired subscriptions dropped, RFC 8291 round trip; upload sniffing; CSV/LIKE/JSON-LD escaping; open redirects; rate limit; running-low and review prompts scoped to the customer.
+- **Playwright** (390px first): browse → product → bag → checkout validation → codes → graceful payment failure with stock returned; rituals; back-in-stock; search/empty states; mobile menu; quiz; newsletter; track; consent gating; sign-up + email verification; account (rewards, favourites, verified-buyer reviews, address, marketing, export, delete); password reset; admin (coupon, inline stock, fake upload rejected, CSV, settings + banner + WhatsApp, phone search, bulk update, tracking-required shipping, cancel confirm, packing slip print); security probes. Storefront and security suites also pass on the Workers runtime (`npm run preview`).
+
+---
+
+## 13. Definition of done (every push)
+
+`npm run typecheck && npm run lint` pass, `npx opennextjs-cloudflare build` succeeds, tests pass for the area changed. Commit and push to `main`.
