@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AnnouncementBar, AnnouncementFallback } from "@/components/store/announcement-bar";
+import { ScrollReveal } from "@/components/shared/scroll-reveal";
 import { Footer } from "@/components/store/footer";
 import { Header } from "@/components/store/header";
 import { WhatsAppButton } from "@/components/store/whatsapp-button";
@@ -26,6 +27,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <Footer />
+      <Suspense fallback={null}>
+        <ScrollReveal />
+      </Suspense>
       <Suspense fallback={null}>
         <WhatsApp />
       </Suspense>

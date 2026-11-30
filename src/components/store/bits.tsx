@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { cn } from "cn";
 import { formatNaira, percentOff } from "@/lib/money";
+import { aos } from "@/lib/aos";
 
 export function Price({ kobo, compareAtKobo, from, className }: { kobo: number; compareAtKobo?: number | null; from?: boolean; className?: string }) {
   const off = percentOff(kobo, compareAtKobo);
@@ -51,7 +52,7 @@ export function Badge({ children, tone = "light", className }: { children: React
 /** Section heading: eyebrow, serif title, optional link. */
 export function SectionHead({ eyebrow, title, link, className }: { eyebrow?: string; title: React.ReactNode; link?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("mb-8 flex items-end justify-between gap-6 md:mb-12", className)}>
+    <div className={cn("mb-8 flex items-end justify-between gap-6 md:mb-12", className)} {...aos()}>
       <div>
         {eyebrow ? <p className="eyebrow mb-3">{eyebrow}</p> : null}
         <h2 className="display-md">{title}</h2>

@@ -18,6 +18,7 @@ import { JsonLd } from "@/lib/json-ld";
 import { formatNaira } from "@/lib/money";
 import { siteConfig } from "@/lib/site";
 import { SKIN_TYPE_LABEL, STEP_LABEL, isSkinType, type Step } from "@/lib/skin";
+import { aos } from "@/lib/aos";
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   await connection();
@@ -194,7 +195,7 @@ async function Product({ params }: { params: PageProps<"/product/[slug]">["param
           </div>
         </div>
 
-        <section id="reviews" className="scroll-mt-28 pt-24 md:pt-32">
+        <section id="reviews" className="scroll-mt-28 pt-24 md:pt-32" {...aos()}>
           <SectionHead
             eyebrow="Verified buyers"
             title={

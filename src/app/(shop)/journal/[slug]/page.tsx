@@ -12,6 +12,7 @@ import { getAllProductCards } from "@/features/catalogue/repository";
 import { formatDate } from "@/lib/format";
 import { JsonLd } from "@/lib/json-ld";
 import { siteConfig } from "@/lib/site";
+import { aos } from "@/lib/aos";
 
 export function generateStaticParams() {
   return articles.map((a) => ({ slug: a.slug }));
@@ -35,7 +36,7 @@ async function Related({ slugs }: { slugs: string[] }) {
   const products = slugs.map((s) => all.find((p) => p.slug === s)).filter((p) => !!p);
   if (!products.length) return null;
   return (
-    <section className="pt-24">
+    <section className="pt-24" {...aos()}>
       <SectionHead eyebrow="Mentioned in this guide" title={<>Shop the <em>edit</em></>} />
       <ProductGrid products={products} />
     </section>
@@ -84,7 +85,7 @@ async function Article({ params }: { params: PageProps<"/journal/[slug]">["param
       </div>
       <div className="mx-auto mt-14 max-w-[68ch]">
         <ArticleBody blocks={a.body} />
-        <section className="mt-16 border-t border-line pt-10">
+        <section className="mt-16 border-t border-line pt-10" {...aos()}>
           <h2 className="display-sm mb-6">Questions, answered</h2>
           {a.faq.map((f) => (
             <details key={f.q} className="group border-b border-line">

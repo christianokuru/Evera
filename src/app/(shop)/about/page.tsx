@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PageHeader } from "@/components/store/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { aos } from "@/lib/aos";
 
 export const metadata: Metadata = {
   title: "Our story",
@@ -47,7 +48,7 @@ export default function AboutPage() {
           <p>The name comes from Eve, the first woman, and from &ldquo;era&rdquo;: a new chapter for how we care for our skin.</p>
         </div>
       </div>
-      <section className="mt-24 grid gap-10 border-t border-line pt-14 sm:grid-cols-2">
+      <section className="mt-24 grid gap-10 border-t border-line pt-14 sm:grid-cols-2" {...aos()}>
         {VALUES.map(([t, d], i) => (
           <div key={t}>
             <p className="eyebrow">0{i + 1}</p>

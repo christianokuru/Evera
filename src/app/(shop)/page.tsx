@@ -14,6 +14,7 @@ import { getAllProductCards, getBundles, getConcerns } from "@/features/catalogu
 import { listProducts } from "@/features/catalogue/service";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/json-ld";
 import { formatDate } from "@/lib/format";
+import { aos } from "@/lib/aos";
 
 const STEPS = [
   { n: "01", step: "cleanse", title: "Cleanse", line: "Clean, never stripped." },
@@ -88,8 +89,10 @@ async function Rituals() {
   const bundles = await getBundles();
   return (
     <div className="grid gap-5 md:grid-cols-3">
-      {bundles.slice(0, 3).map((b) => (
-        <BundleCard key={b.id} b={b} />
+      {bundles.slice(0, 3).map((b, i) => (
+        <div key={b.id} {...aos(i)}>
+          <BundleCard b={b} />
+        </div>
       ))}
     </div>
   );
@@ -100,8 +103,8 @@ async function BodyEdit() {
   const products = (await getAllProductCards()).filter((p) => p.step === "body").slice(0, 2);
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5">
-      {products.map((p) => (
-        <ProductCard key={p.id} p={p} sizes="(min-width: 1024px) 22vw, 50vw" />
+      {products.map((p, i) => (
+        <ProductCard key={p.id} p={p} sizes="(min-width: 1024px) 22vw, 50vw" reveal={i} />
       ))}
     </div>
   );
@@ -148,7 +151,7 @@ export default function HomePage() {
               <HeroProduct />
             </Suspense>
             <div className="hidden max-w-[300px] flex-col items-start gap-5 lg:flex">
-              <p className="text-[11px] leading-relaxed tracking-[0.14em] text-ivory uppercase">Clinical percentages, gentle textures and never a bleaching agent. Made in Lagos for skin that holds the sun.</p>
+              <p className="text-[11px] leading-relaxed tracking-[0.14em] text-ivory uppercase">Clinical percentages, gentle textures and never a bleaching agent. Sealed, and sent straight from us to your door.</p>
               <Link href="/shop" className="inline-flex h-12 items-center rounded-full border border-ivory/60 bg-ivory/15 px-8 text-[11px] tracking-[0.2em] text-ivory uppercase backdrop-blur-md transition-colors duration-500 hover:bg-ivory hover:text-espresso">
                 Explore
               </Link>
@@ -166,7 +169,7 @@ export default function HomePage() {
       </section>
 
       {/* Shop by concern pills */}
-      <section aria-labelledby="concerns-title" className="container-page pb-20 md:pb-28">
+      <section aria-labelledby="concerns-title" className="container-page pb-20 md:pb-28" {...aos()}>
         <p id="concerns-title" className="eyebrow mb-5 text-center">
           Shop by concern
         </p>
@@ -198,11 +201,13 @@ export default function HomePage() {
       {/* Manifesto: typography as the image */}
       <section className="border-y border-line bg-cream">
         <div className="container-page py-20 md:py-32">
-          <Monogram className="mx-auto block w-11 text-espresso" />
-          <p className="mx-auto mt-10 max-w-5xl text-center font-serif text-[clamp(1.9rem,5vw,4rem)] leading-[1.12] font-light">
-            Made in Lagos for skin that holds the sun. <em className="text-taupe">Clinical percentages</em>, gentle textures and{" "}
-            <span className="underline decoration-gold decoration-1 underline-offset-[10px]">never a bleaching agent</span>. Just skin that looks like yours, only
-            more rested.
+          <div {...aos(0, "fade")}>
+            <Monogram className="mx-auto block w-11 text-espresso" />
+          </div>
+          <p {...aos(1)} className="mx-auto mt-10 max-w-5xl text-center font-serif text-[clamp(1.9rem,5vw,4rem)] leading-[1.12] font-light">
+            Made for skin that holds the sun. <em className="text-taupe">Clinical percentages</em>, gentle textures and{" "}
+            <span className="underline decoration-gold decoration-1 underline-offset-[10px]">never a bleaching agent</span>. Every order sealed and sent
+            straight from us to you, so what you open is always the real thing.
           </p>
         </div>
       </section>
@@ -211,8 +216,8 @@ export default function HomePage() {
       <section className="container-page py-24 md:py-32">
         <SectionHead eyebrow="The ritual" title="Four steps. Nothing more." />
         <ol className="border-t border-line">
-          {STEPS.map((s) => (
-            <li key={s.step}>
+          {STEPS.map((s, i) => (
+            <li key={s.step} {...aos(i)}>
               <Link href={`/shop?step=${s.step}`} className="group grid grid-cols-[auto_1fr_auto] items-baseline gap-5 border-b border-line py-6 md:gap-10 md:py-8">
                 <span className="eyebrow">{s.n}</span>
                 <span className="flex flex-col gap-1 md:flex-row md:items-baseline md:gap-8">
@@ -250,7 +255,7 @@ export default function HomePage() {
 
       {/* Quiz band */}
       <section className="container-page pb-24 md:pb-32">
-        <div className="grid overflow-hidden rounded-[28px] bg-blush md:grid-cols-2">
+        <div className="grid overflow-hidden rounded-[28px] bg-blush md:grid-cols-2" {...aos()}>
           <div className="flex flex-col justify-center p-8 md:p-14">
             <p className="eyebrow">Two minutes · Four questions</p>
             <h2 className="display-lg mt-5">
@@ -271,7 +276,7 @@ export default function HomePage() {
 
       {/* Body edit */}
       <section className="container-page grid gap-12 pb-24 md:grid-cols-2 md:items-center md:pb-32">
-        <div>
+        <div {...aos()}>
           <p className="eyebrow">The body edit</p>
           <h2 className="display-lg mt-5">
             Glow from
@@ -291,8 +296,8 @@ export default function HomePage() {
       {/* Promises */}
       <section className="border-y border-line">
         <div className="container-page grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-          {PROMISES.map(([t, d]) => (
-            <div key={t} className="py-8 sm:px-6 lg:py-12 first:sm:pl-0">
+          {PROMISES.map(([t, d], i) => (
+            <div key={t} {...aos(i)} className="py-8 sm:px-6 lg:py-12 first:sm:pl-0">
               <p className="font-serif text-[22px] leading-tight">{t}</p>
               <p className="mt-2 text-[14px] text-taupe">{d}</p>
             </div>
@@ -316,8 +321,8 @@ export default function HomePage() {
           }
         />
         <div className="grid gap-10 md:grid-cols-3">
-          {articles.slice(0, 3).map((a) => (
-            <Link key={a.slug} href={`/journal/${a.slug}`} className="group">
+          {articles.slice(0, 3).map((a, i) => (
+            <Link key={a.slug} href={`/journal/${a.slug}`} className="group" {...aos(i)}>
               <div className="card-photo relative aspect-[4/3]">
                 <Image src={a.image} alt={a.imageAlt} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" />
               </div>

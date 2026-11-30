@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/store/bits";
 import { PageHeader } from "@/components/store/page-header";
 import { BundleCard } from "@/features/catalogue/components/bundle-card";
 import { getBundles } from "@/features/catalogue/repository";
+import { aos } from "@/lib/aos";
 
 export const metadata: Metadata = {
   title: "Skincare ritual sets",
@@ -18,8 +19,10 @@ async function List() {
   if (!bundles.length) return <EmptyState title="New rituals are coming" body="In the meantime, the skin quiz can build one around you." />;
   return (
     <div className="grid gap-x-6 gap-y-12 md:grid-cols-3">
-      {bundles.map((b) => (
-        <BundleCard key={b.id} b={b} />
+      {bundles.map((b, i) => (
+        <div key={b.id} {...aos(i % 3)}>
+          <BundleCard b={b} />
+        </div>
       ))}
     </div>
   );

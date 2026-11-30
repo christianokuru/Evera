@@ -23,6 +23,7 @@
 		"@base-ui/react": "^1.9.0",
 		"@neondatabase/serverless": "^1.2.2",
 		"@opennextjs/cloudflare": "^1.20.19",
+		"aos": "^2.3.4",
 		"better-auth": "^1.7.29",
 		"class-variance-authority": "^0.7.1",
 		"cn": "^0.5.2",
@@ -42,6 +43,7 @@
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",
 		"@tailwindcss/postcss": "^4",
+		"@types/aos": "^3.0.8",
 		"@types/node": "^22.20.7",
 		"@types/pg": "^8.23.1",
 		"@types/react": "^19.3.0",

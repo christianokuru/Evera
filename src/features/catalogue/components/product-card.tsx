@@ -5,14 +5,15 @@ import { STEP_LABEL, type Step } from "@/lib/skin";
 import type { ProductCard as Card } from "../repository";
 import { LOW_STOCK } from "../service";
 import { QuickAdd } from "./quick-add";
+import { aos } from "@/lib/aos";
 
 /** Photo-first card (Shop-style rounded image, soft lift), typography underneath. */
-export function ProductCard({ p, priority, sizes = "(min-width: 1024px) 25vw, 50vw" }: { p: Card; priority?: boolean; sizes?: string }) {
+export function ProductCard({ p, priority, sizes = "(min-width: 1024px) 25vw, 50vw", reveal }: { p: Card; priority?: boolean; sizes?: string; reveal?: number }) {
   const soldOut = p.totalStock <= 0;
   const low = !soldOut && p.totalStock <= LOW_STOCK;
   const badge = soldOut ? "Sold out" : low ? `Only ${p.totalStock} left` : p.sold30d >= 10 ? "Bestseller" : p.isNew ? "New" : null;
   return (
-    <article className="group relative flex min-w-0 flex-col">
+    <article className="group relative flex min-w-0 flex-col" {...(reveal === undefined ? {} : aos(reveal))}>
       <div className="card-photo relative aspect-[4/5]">
         <Link href={`/product/${p.slug}`} className="absolute inset-0" aria-label={p.name}>
           {p.image ? (
@@ -52,7 +53,7 @@ export function ProductGrid({ products, priorityCount = 0 }: { products: Card[];
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-14">
       {products.map((p, i) => (
-        <ProductCard key={p.id} p={p} priority={i < priorityCount} />
+        <ProductCard key={p.id} p={p} priority={i < priorityCount} reveal={i % 4} />
       ))}
     </div>
   );

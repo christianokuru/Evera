@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/store/page-header";
 import { articles } from "@/content/articles";
 import { formatDate } from "@/lib/format";
+import { aos } from "@/lib/aos";
 
 export const metadata: Metadata = {
   title: "The Journal: skincare advice for melanin-rich skin",
@@ -41,8 +42,8 @@ export default function JournalPage() {
         </div>
       </Link>
       <div className="mt-20 grid gap-12 md:grid-cols-3">
-        {rest.map((a) => (
-          <Link key={a.slug} href={`/journal/${a.slug}`} className="group">
+        {rest.map((a, i) => (
+          <Link key={a.slug} href={`/journal/${a.slug}`} className="group" {...aos(i % 3)}>
             <div className="card-photo relative aspect-[4/3]">
               <Image src={a.image} alt={a.imageAlt} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" />
             </div>

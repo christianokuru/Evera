@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/store/page-header";
 import { getConcerns } from "@/features/catalogue/repository";
+import { aos } from "@/lib/aos";
 
 export const metadata: Metadata = {
   title: "Shop by skin concern",
@@ -19,7 +20,7 @@ async function Concerns() {
   return (
     <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {concerns.map((c, i) => (
-        <li key={c.slug}>
+        <li key={c.slug} {...aos(i % 3)}>
           <Link href={`/concerns/${c.slug}`} className="group block">
             <div className="card-photo relative aspect-[4/5]">
               {c.imageUrl ? <Image src={c.imageUrl} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" priority={i < 2} className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" /> : null}

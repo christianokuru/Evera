@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/store/page-header";
 import { FAQ } from "@/content/faq";
 import { JsonLd } from "@/lib/json-ld";
+import { aos } from "@/lib/aos";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions",
@@ -45,7 +46,7 @@ export default function FaqPage() {
         </nav>
         <div className="flex flex-col gap-14">
           {FAQ.map((g) => (
-            <section key={g.group} id={g.group.replace(/\W+/g, "-").toLowerCase()} className="scroll-mt-28">
+            <section key={g.group} id={g.group.replace(/\W+/g, "-").toLowerCase()} className="scroll-mt-28" {...aos()}>
               <h2 className="display-sm mb-4">{g.group}</h2>
               {g.items.map((f) => (
                 <details key={f.q} className="group border-b border-line">

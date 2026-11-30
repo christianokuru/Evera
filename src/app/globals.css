@@ -347,3 +347,13 @@ dialog::backdrop {
     background: #fff;
   }
 }
+
+/* Scroll reveals (AOS): a short, soft rise instead of AOS's default 100px jump.
+   Until AOS starts (no JavaScript, reduced motion) everything is simply visible. */
+html.aos-on [data-aos="fade-up"] {
+  transform: translate3d(0, 36px, 0);
+}
+html:not(.aos-on) [data-aos] {
+  opacity: 1 !important;
+  transform: none !important;
+}
