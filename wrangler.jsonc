@@ -34,6 +34,26 @@
 			"id": "268d94274c3e44c58adc00d381673f63"
 		}
 	],
+	"r2_buckets": [
+		{
+			// Product images.
+			"binding": "IMAGES_BUCKET",
+			"bucket_name": "evera-images"
+		},
+		{
+			// OpenNext page cache.
+			"binding": "NEXT_INC_CACHE_R2_BUCKET",
+			"bucket_name": "evera-cache"
+		}
+	],
+	"d1_databases": [
+		{
+			// OpenNext cache tags (revalidateTag).
+			"binding": "NEXT_TAG_CACHE_D1",
+			"database_name": "evera-tag-cache",
+			"database_id": "4f7d8804-b31d-4a4c-9bae-9bbfa217f229"
+		}
+	],
 	"observability": {
 		"enabled": true
 	}
