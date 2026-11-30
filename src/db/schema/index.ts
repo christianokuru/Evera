@@ -1,3 +1,4 @@
-// Drizzle tables live in this folder and are re-exported here.
-// Tables are added per feature (see ARCHITECTURE.md §5).
-export {};
+// Better Auth tables (shape required by better-auth; keep in sync with its CLI output).
+export * from "./auth";
+// Store tables.
+export * from "./store";

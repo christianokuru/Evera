@@ -11,6 +11,7 @@ export default defineConfig({
 	schema: "./src/db/schema",
 	out: "./drizzle",
 	dbCredentials: { url },
+	casing: "snake_case",
 	strict: true,
 	verbose: true,
 });

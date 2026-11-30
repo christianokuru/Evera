@@ -6,15 +6,18 @@
 		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
-		"lint": "eslint .",
+		"lint": "eslint . --max-warnings 0",
 		"deploy": "node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js build && node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js deploy",
 		"upload": "node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js build && node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js upload",
 		"preview": "node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js build && node --env-file-if-exists=.env.local node_modules/@opennextjs/cloudflare/dist/cli/index.js preview",
 		"cf-typegen": "wrangler types --env-interface CloudflareEnv ./cloudflare-env.d.ts",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "next typegen && tsc --noEmit",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
-		"db:studio": "drizzle-kit studio"
+		"db:studio": "drizzle-kit studio",
+		"seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+		"test": "vitest run",
+		"test:e2e": "playwright test"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",
@@ -37,16 +40,23 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.65.1",
 		"@tailwindcss/postcss": "^4",
-		"@types/node": "^20",
+		"@types/node": "^22.20.7",
 		"@types/pg": "^8.23.1",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
+		"@types/ws": "^8.18.2",
+		"dotenv": "^18.0.10",
 		"drizzle-kit": "^0.31.11",
 		"eslint": "^9",
 		"eslint-config-next": "^16.4.6",
+		"https-proxy-agent": "^9.1.0",
 		"tailwindcss": "^4",
+		"tsx": "^4.23.15",
 		"typescript": "^5.7.4",
-		"wrangler": "^4.169.1"
+		"vitest": "^5.1.2",
+		"wrangler": "^4.169.1",
+		"ws": "^8.23.1"
 	}
 }
