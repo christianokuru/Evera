@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { articles } from "@/content/articles";
 import { BundleCard } from "@/features/catalogue/components/bundle-card";
 import { ProductCard, ProductGrid } from "@/features/catalogue/components/product-card";
+import { QuickAdd } from "@/features/catalogue/components/quick-add";
 import { getAllProductCards, getBundles, getConcerns } from "@/features/catalogue/repository";
 import { listProducts } from "@/features/catalogue/service";
 import { JsonLd, organizationLd, websiteLd } from "@/lib/json-ld";
@@ -28,30 +29,32 @@ const PROMISES = [
   ["Secure checkout", "Card, transfer or USSD, protected by Paystack."],
 ] as const;
 
-/** Hero product cards that float over the portrait (Shop-style), from the live catalogue. */
-async function FloatingCards() {
+/** The featured product inside the hero photo, from the live catalogue. */
+async function HeroProduct() {
   await connection();
-  const cards = (await getAllProductCards()).filter((c) => c.featured).slice(0, 2);
+  const all = await getAllProductCards();
+  const p = all.find((c) => c.featured && c.totalStock > 0 && c.step !== "body") ?? all.find((c) => c.totalStock > 0);
+  if (!p) return null;
   return (
-    <>
-      {cards.map((p, i) => (
-        <Link
-          key={p.id}
-          href={`/product/${p.slug}`}
-          className={`panel absolute hidden w-[210px] p-2.5 transition-transform duration-500 hover:-translate-y-1 md:block ${i === 0 ? "-left-16 bottom-14" : "-right-8 top-16 lg:-right-14"}`}
-        >
-          {p.image ? (
-            <span className="relative block aspect-square overflow-hidden rounded-[20px] bg-mist">
-              <Image src={p.image.url} alt={p.image.alt} fill sizes="210px" className="object-cover" />
-            </span>
-          ) : null}
-          <span className="block px-1.5 pt-3 pb-1">
-            <span className="block font-serif text-[18px] leading-tight">{p.name}</span>
-            <Price kobo={p.fromKobo} compareAtKobo={p.compareAtKobo} className="mt-1 text-[13px]" />
-          </span>
+    <div className="flex items-end gap-4 md:gap-6">
+      <Link
+        href={`/product/${p.slug}`}
+        className="relative block size-[84px] shrink-0 overflow-hidden rounded-[18px] bg-ivory shadow-[0_20px_40px_-24px_rgba(43,33,30,0.6)] transition-transform duration-700 hover:-translate-y-1 md:size-[170px] md:rounded-[22px]"
+        aria-label={p.name}
+      >
+        {p.image ? <Image src={p.image.url} alt={p.image.alt} fill sizes="(min-width: 768px) 170px, 84px" className="object-cover" /> : null}
+      </Link>
+      <div className="min-w-0 flex-1 md:max-w-[280px]">
+        <Link href={`/product/${p.slug}`} className="block font-serif text-[22px] leading-tight text-ivory md:text-[30px]">
+          {p.name}
         </Link>
-      ))}
-    </>
+        {p.tagline ? <p className="mt-2 hidden text-[11px] leading-relaxed tracking-[0.14em] text-ivory/85 uppercase md:block">{p.tagline}</p> : null}
+        <div className="mt-2 flex items-center gap-4 md:mt-5">
+          <Price kobo={p.fromKobo} compareAtKobo={p.compareAtKobo} from={p.variantCount > 1} className="text-[15px] text-ivory md:text-[20px] [&_s]:text-ivory/60 [&_.text-taupe]:text-ivory/75" />
+          <QuickAdd variantId={p.defaultVariantId} slug={p.slug} name={p.name} priceKobo={p.fromKobo} single={p.variantCount === 1} soldOut={p.totalStock <= 0} glass />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -117,41 +120,48 @@ export default function HomePage() {
     <>
       <JsonLd data={[organizationLd, websiteLd]} />
 
-      {/* Hero: the type leads, the portrait follows. */}
-      <section className="container-page grid items-center gap-10 pt-10 pb-16 md:grid-cols-[1.1fr_0.9fr] md:gap-16 md:pt-16 lg:pb-24">
-        <div className="reveal">
-          <p className="eyebrow">Luxury skincare for melanin-rich skin · Lagos</p>
-          <h1 className="display-xl mt-6">
-            Your skin&rsquo;s
-            <br />
-            <em className="font-light text-taupe">quiet</em> luxury.
-          </h1>
-          <p className="lede mt-7 max-w-[30rem]">
-            Clinical actives, gentle hands. Serums, creams and sunscreen formulated for deeper skin tones, delivered to your door across Nigeria.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href="/shop" className={buttonVariants({ size: "lg" })}>
-              Shop the collection
-            </Link>
-            <Link href="/quiz" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              Find your ritual
-            </Link>
+      {/* Hero: one line of type, then a wide photo with the featured product inside it. */}
+      <section className="container-page pt-8 pb-16 md:pt-12 lg:pb-24">
+        <h1 className="reveal text-[clamp(3rem,11vw,5.5rem)] leading-[0.95] tracking-[-0.02em] lg:text-[clamp(5rem,7.3vw,8.75rem)] lg:whitespace-nowrap">
+          <em className="font-serif font-light">Your skin&rsquo;s</em> <span className="font-sans font-light tracking-[-0.04em] whitespace-nowrap">quiet luxury</span>
+        </h1>
+        <div className="reveal reveal-delay-2 relative mt-6 aspect-[4/5] overflow-hidden rounded-[28px] bg-[#e7a33e] sm:aspect-[4/3] md:mt-10 lg:aspect-[2/1]">
+          <Image
+            src="/images/hero-gold-wide.webp"
+            alt="Woman with deep brown skin laughing against a warm gold backdrop"
+            fill
+            priority
+            sizes="(min-width: 1440px) 1360px, 100vw"
+            className="object-cover object-[52%_30%]"
+          />
+          {/* Soft shade so the light text stays readable on the photo */}
+          <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(43,33,30,0.28)_0%,transparent_22%,transparent_50%,rgba(43,33,30,0.55)_100%)]" />
+
+          <ul className="absolute inset-x-0 top-0 flex justify-between gap-6 p-5 text-[10px] tracking-[0.2em] text-ivory uppercase md:p-9 md:text-[11px]">
+            <li>Made for melanin-rich skin</li>
+            <li className="hidden lg:block">No hydroquinone. No mercury.</li>
+            <li className="hidden md:block">Delivered across Nigeria</li>
+          </ul>
+
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-8 p-5 md:p-9">
+            <Suspense fallback={null}>
+              <HeroProduct />
+            </Suspense>
+            <div className="hidden max-w-[300px] flex-col items-start gap-5 lg:flex">
+              <p className="text-[11px] leading-relaxed tracking-[0.14em] text-ivory uppercase">Clinical percentages, gentle textures and never a bleaching agent. Made in Lagos for skin that holds the sun.</p>
+              <Link href="/shop" className="inline-flex h-12 items-center rounded-full border border-ivory/60 bg-ivory/15 px-8 text-[11px] tracking-[0.2em] text-ivory uppercase backdrop-blur-md transition-colors duration-500 hover:bg-ivory hover:text-espresso">
+                Explore
+              </Link>
+            </div>
           </div>
         </div>
-        <div className="reveal reveal-delay-2 relative mx-auto w-full max-w-[520px]">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-mist">
-            <Image
-              src="/images/portrait-turban.webp"
-              alt="Woman with radiant deep brown skin wearing a cream head wrap and gold hoops"
-              fill
-              priority
-              sizes="(min-width: 768px) 45vw, 100vw"
-              className="object-cover"
-            />
-          </div>
-          <Suspense fallback={null}>
-            <FloatingCards />
-          </Suspense>
+        <div className="mt-6 flex flex-wrap gap-3 lg:hidden">
+          <Link href="/shop" className={buttonVariants({ size: "lg" })}>
+            Shop the collection
+          </Link>
+          <Link href="/quiz" className={buttonVariants({ size: "lg", variant: "outline" })}>
+            Find your ritual
+          </Link>
         </div>
       </section>
 

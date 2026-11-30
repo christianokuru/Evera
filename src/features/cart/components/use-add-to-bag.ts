@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useTransition } from "react";
+import { openSheet } from "@/components/shared/sheet";
 import { toast } from "@/components/shared/toast";
 import { track } from "@/lib/analytics";
 import { addToBag } from "../actions";
@@ -8,7 +9,7 @@ import { addToBag } from "../actions";
 type Item = { variantId?: number; bundleId?: number; qty: number };
 type TrackInfo = { id: string; name: string; variant?: string; priceKobo: number };
 
-/** Add to bag with a toast, analytics and protection against double taps. */
+/** Add to bag, then slide the bag sheet open; analytics and protection against double taps. */
 export function useAddToBag() {
   const [pending, start] = useTransition();
   const busy = useRef(false);
@@ -19,7 +20,9 @@ export function useAddToBag() {
       try {
         const r = await addToBag(items);
         if (r.ok) {
-          toast(r.message ?? "Added to your bag");
+          // Show the bag straight away: what's in it, the free-delivery progress and Checkout.
+          openSheet("bag");
+          if (r.message && r.message !== "Added to your bag") toast(r.message);
           if (info) {
             const qty = items.reduce((n, i) => n + i.qty, 0);
             track("add_to_cart", {

@@ -18,8 +18,11 @@ test.describe("storefront", () => {
     // Triple tap adds once (double-submit guard).
     const add = page.getByTestId("add-to-bag");
     await add.click();
-    await expect(page.getByText("Added to your bag")).toBeVisible();
+    // Adding slides the bag sheet open.
+    await expect(page.getByTestId("bag")).toHaveAttribute("data-state", "open");
     await expect(page.getByTestId("bag-count")).toHaveText("1");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("bag")).toBeHidden();
 
     // Sticky add bar appears once the main button scrolls away (phones).
     await page.mouse.wheel(0, 2500);
@@ -77,7 +80,8 @@ test.describe("storefront", () => {
     await page.goto("/rituals/even-tone-ritual");
     await expect(page.getByText(/You save/)).toBeVisible();
     await page.getByRole("button", { name: "Add the ritual to bag" }).click();
-    await expect(page.getByText("Added to your bag")).toBeVisible();
+    await expect(page.getByTestId("bag")).toHaveAttribute("data-state", "open");
+    await expect(page.getByTestId("bag")).toContainText("Even Tone");
   });
 
   test("sold-out product offers a back-in-stock alert", async ({ page }) => {
@@ -154,11 +158,14 @@ test("consent banner shows first and remembers the choice", async ({ page }) => 
   expect(analytics).toHaveLength(0);
 });
 
-test("bag and favourites open as sheets (75% of the screen on phones) and close slowly", async ({ page }, info) => {
+test("bag opens after adding; bag and favourites are sheets (75% of the screen on phones)", async ({ page }, info) => {
   await noConsent(page);
   await page.goto("/product/glow-tonic-lactic-acid");
   await page.getByRole("button", { name: /add to bag/i }).first().click();
   await expect(page.getByTestId("bag-count")).toHaveText("1");
+  await expect(page.getByTestId("bag")).toHaveAttribute("data-state", "open"); // opens by itself after adding
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("bag")).toBeHidden();
 
   await page.getByTestId("bag-link").click();
   const bag = page.getByTestId("bag");
