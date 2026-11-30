@@ -7,7 +7,8 @@ import { getAuth, type Session } from "./auth";
 /** Current session or null. Waits for a request (DB access can't prerender). */
 export async function getSession(): Promise<Session | null> {
   await connection();
-  return getAuth().api.getSession({ headers: await headers() });
+  const h = await headers();
+  return getAuth().api.getSession({ headers: h });
 }
 
 export function isAdminEmail(email: string | null | undefined) {
@@ -35,6 +36,8 @@ export async function requireAdmin() {
 
 /** For route handlers: the admin session or null (caller answers 404). */
 export async function adminOrNull() {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  await connection();
+  const h = await headers();
+  const session = await getAuth().api.getSession({ headers: h });
   return isAdminSession(session) ? session : null;
 }

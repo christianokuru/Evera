@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/store/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { formatNaira } from "@/lib/money";
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 async function Checkout() {
+  await connection(); // request-time only (no database at build time)
   const [lines, zones, session] = await Promise.all([getCurrentCartLines(), getZones(), getSession()]);
   if (!lines.length) {
     return (

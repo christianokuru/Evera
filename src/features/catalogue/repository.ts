@@ -140,7 +140,7 @@ const STEP_ORDER = ["cleanse", "treat", "moisturise", "protect", "body"];
 export async function getAllProductCards(): Promise<ProductCard[]> {
   "use cache";
   cacheTag("catalogue");
-  cacheLife("hours");
+  cacheLife("minutes"); // carries stock levels
   const cards = await loadCards();
   return cards.sort(
     (a, b) => Number(b.featured) - Number(a.featured) || STEP_ORDER.indexOf(a.step) - STEP_ORDER.indexOf(b.step) || a.name.localeCompare(b.name),
@@ -171,6 +171,8 @@ export async function searchProductIds(q: string): Promise<number[]> {
           ilike(s.product.name, pattern),
           ilike(s.product.tagline, pattern),
           ilike(s.product.keyIngredients, pattern),
+          ilike(s.product.description, pattern),
+          ilike(s.product.step, pattern),
           ilike(s.category.name, pattern),
           ilike(s.concern.name, pattern),
         ),
@@ -182,7 +184,7 @@ export async function searchProductIds(q: string): Promise<number[]> {
 export async function getProduct(slug: string): Promise<ProductDetail | null> {
   "use cache";
   cacheTag("catalogue", `product:${slug}`);
-  cacheLife("hours");
+  cacheLife("minutes"); // carries stock levels
   const db = getDb();
   const [p] = await db.select().from(s.product).where(and(eq(s.product.slug, slug), eq(s.product.status, "active")));
   if (!p) return null;
@@ -272,7 +274,7 @@ export type BundleCard = {
 export async function getBundles(): Promise<BundleCard[]> {
   "use cache";
   cacheTag("catalogue", "bundles");
-  cacheLife("hours");
+  cacheLife("minutes"); // carries stock levels
   const db = getDb();
   const bundles = await db.select().from(s.bundle).where(eq(s.bundle.active, true)).orderBy(asc(s.bundle.sort), asc(s.bundle.id));
   if (!bundles.length) return [];

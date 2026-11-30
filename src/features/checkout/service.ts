@@ -37,7 +37,11 @@ export type CheckoutInput = {
   userId: string | null;
 };
 
-/** Stock changed: let cached product pages refresh in the background. */
+/**
+ * Admin restock: refresh cached product pages in the background.
+ * Checkout itself doesn't revalidate (stock on cached pages refreshes within minutes,
+ * and the bag + checkout always read live stock).
+ */
 function stockChanged() {
   try {
     revalidateTag("catalogue", "max");
@@ -125,7 +129,6 @@ export async function createOrder(input: CheckoutInput) {
     await repo.addEvent(tx, order.id, "placed", { to: "pending_payment", actor: input.email });
     return { order, reference };
   });
-  stockChanged();
   return result;
 }
 
@@ -158,7 +161,6 @@ export async function closeUnpaidOrder(orderId: number, to: "cancelled" | "expir
     await repo.addEvent(tx, orderId, to, { from: "pending_payment", to, note, actor });
     return true;
   });
-  if (closed) stockChanged();
   return closed;
 }
 
@@ -262,7 +264,6 @@ export async function settlePayment(reference: string, verified?: VerifiedTransa
       if (shortage) return flag(`Paid after the order ${order.status}, but stock is gone (${shortage}). Refund needed.`);
       await tx.insert(s.orderReservation).values([...demand].map(([variantId, qty]) => ({ orderId: order.id, variantId, qty })));
       await repo.addEvent(tx, order.id, "late_payment_accepted", { note: `Paid after the order ${order.status}; stock reserved again.` });
-      after.push(async () => stockChanged());
     }
 
     const from = order.status as OrderStatus;

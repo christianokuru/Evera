@@ -2,7 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { cache } from "react";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb } from "@/db";
 import * as schema from "@/db/schema";
 import { emails } from "@/lib/email";
@@ -90,6 +90,15 @@ function createAuth() {
 }
 
 /** Per-request Better Auth instance (the DB client is per request on Workers). */
-export const getAuth = cache(createAuth);
+const perRequest = new WeakMap<object, ReturnType<typeof createAuth>>();
+export function getAuth() {
+  const key = getCloudflareContext().ctx as object;
+  let auth = perRequest.get(key);
+  if (!auth) {
+    auth = createAuth();
+    perRequest.set(key, auth);
+  }
+  return auth;
+}
 
 export type Session = ReturnType<typeof createAuth>["$Infer"]["Session"];

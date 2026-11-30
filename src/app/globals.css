@@ -339,6 +339,7 @@ dialog::backdrop {
 }
 
 @media print {
+  [data-testid="admin-sidebar"],
   .no-print {
     display: none !important;
   }

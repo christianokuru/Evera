@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { encryptPayload, isAllowedPushEndpoint, vapidAuthorization } from "./push-crypto";
@@ -49,23 +49,26 @@ export async function sendPush(
 /** Alert every device of the verified ADMIN_EMAIL user. Expired subscriptions are dropped. */
 export async function pushToAdmin(payload: PushPayload, fetcher: typeof fetch = fetch) {
   const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  if (!admin || !pushConfigured()) return { sent: 0, failed: 0 };
+  if (!admin || !pushConfigured()) return { sent: 0, failed: 0, errors: ["Alerts aren't set up on the server yet (VAPID keys missing)."] };
   const db = getDb();
   const subs = await db
     .select({ id: s.pushSubscription.id, endpoint: s.pushSubscription.endpoint, p256dh: s.pushSubscription.p256dh, auth: s.pushSubscription.auth })
     .from(s.pushSubscription)
     .innerJoin(s.user, eq(s.user.id, s.pushSubscription.userId))
-    .where(eq(s.user.email, admin));
+    .where(and(eq(s.user.email, admin), eq(s.user.emailVerified, true)));
   let sent = 0;
   const gone: number[] = [];
+  const errors: string[] = [];
   for (const sub of subs) {
     const r = await sendPush(sub, payload, fetcher);
     if (r.ok) sent++;
     else {
       if (r.gone) gone.push(sub.id);
+      errors.push(r.error);
       console.warn("[push]", r.error);
     }
   }
   if (gone.length) await db.delete(s.pushSubscription).where(inArray(s.pushSubscription.id, gone));
-  return { sent, failed: subs.length - sent };
+  if (!subs.length) errors.push("No devices are switched on for alerts yet.");
+  return { sent, failed: subs.length - sent, errors };
 }
