@@ -25,6 +25,15 @@
 			"service": "evera"
 		}
 	],
+	"hyperdrive": [
+		{
+			// Neon (main branch) through Cloudflare Hyperdrive. See ARCHITECTURE.md §6.
+			// Create it with: npx wrangler hyperdrive create evera-db --connection-string="<Neon main URL>"
+			// then paste the returned id below.
+			"binding": "HYPERDRIVE",
+			"id": "REPLACE_WITH_HYPERDRIVE_ID"
+		}
+	],
 	"observability": {
 		"enabled": true
 	}
