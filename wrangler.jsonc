@@ -31,7 +31,7 @@
 			// Create it with: npx wrangler hyperdrive create evera-db --connection-string="<Neon main URL>"
 			// then paste the returned id below.
 			"binding": "HYPERDRIVE",
-			"id": "REPLACE_WITH_HYPERDRIVE_ID"
+			"id": "268d94274c3e44c58adc00d381673f63"
 		}
 	],
 	"observability": {
