@@ -6,6 +6,7 @@ import { createCoupon, deleteCategory, moderateReview, saveBundle, saveCategory,
 import { useConfirm } from "@/components/shared/confirm";
 import { cn } from "cn";
 import { done } from "./products-ui";
+import { Hint } from "./ui";
 
 const input = "field h-11";
 const btn = "inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[11px] tracking-[0.2em] uppercase disabled:opacity-60";
@@ -141,9 +142,10 @@ export function BundleEditor({ initial, variants }: { initial: BundleValue; vari
         <button type="button" onClick={() => setV({ ...v, items: [...v.items, { variantId: variants[0]?.id ?? 0, qty: 1 }] })} className="inline-flex h-10 w-fit items-center gap-1 rounded-full bg-mist px-4 text-[13px]"><Plus className="size-4" /> Add item</button>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-[12px]">Ritual price ₦
-          <input className={cn(input, "w-40")} type="number" min={1} step={500} value={v.priceNaira || ""} onChange={(e) => setV({ ...v, priceNaira: Number(e.target.value) })} required />
-        </label>
+        <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Ritual price ₦
+          <input className={cn(input, "w-40")} type="number" min={1} step={500} value={v.priceNaira || ""} onChange={(e) => setV({ ...v, priceNaira: Number(e.target.value) })} required /></label>
+          <Hint>Set it below the products total so the set feels like a saving.</Hint>
+        </div>
         <p className="pb-3 text-[13px] text-taupe">Products total ₦{value.toLocaleString("en-NG")} · saving ₦{Math.max(0, value - v.priceNaira).toLocaleString("en-NG")}</p>
         <label className="flex items-center gap-2 pb-3 text-[14px]"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-5 accent-[var(--ev-espresso)]" /> Active</label>
         <label className={cn(btn, soft, "cursor-pointer")}>
@@ -180,15 +182,15 @@ export function CouponForm() {
         });
       }}
     >
-      <label className="flex flex-col gap-1 text-[12px]">Code<input name="code" className={input} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase() })} placeholder="GLOW20" required /></label>
+      <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Code<input name="code" className={input} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase() })} placeholder="GLOW20" required /></label><Hint>What customers type at checkout.</Hint></div>
       <label className="flex flex-col gap-1 text-[12px]">Type
         <select className={input} value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as "percent" | "fixed" })}><option value="percent">% off</option><option value="fixed">₦ off</option></select>
       </label>
       <label className="flex flex-col gap-1 text-[12px]">{v.kind === "percent" ? "Percent" : "Amount ₦"}<input name="value" className={input} type="number" min={1} value={v.value} onChange={(e) => setV({ ...v, value: Number(e.target.value) })} required /></label>
-      <label className="flex flex-col gap-1 text-[12px]">Min. spend ₦<input className={input} type="number" min={0} value={v.minSubtotalNaira} onChange={(e) => setV({ ...v, minSubtotalNaira: Number(e.target.value) })} /></label>
-      <label className="flex flex-col gap-1 text-[12px]">Max uses<input className={input} type="number" min={1} value={v.maxUses} onChange={(e) => setV({ ...v, maxUses: e.target.value })} placeholder="Unlimited" /></label>
-      <label className="flex flex-col gap-1 text-[12px]">Ends<input className={input} type="date" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></label>
-      <label className="flex flex-col gap-1 text-[12px] md:col-span-2">Influencer (tracks revenue)<input className={input} value={v.influencer} onChange={(e) => setV({ ...v, influencer: e.target.value })} placeholder="e.g. @lagosbeauty" /></label>
+      <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Min. spend ₦<input className={input} type="number" min={0} value={v.minSubtotalNaira} onChange={(e) => setV({ ...v, minSubtotalNaira: Number(e.target.value) })} /></label><Hint>Bag total needed to use it. 0 = any amount.</Hint></div>
+      <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Max uses<input className={input} type="number" min={1} value={v.maxUses} onChange={(e) => setV({ ...v, maxUses: e.target.value })} placeholder="Unlimited" /></label><Hint>Total uses across all customers. Empty = no limit.</Hint></div>
+      <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Ends<input className={input} type="date" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} /></label><Hint>Last day it works. Empty = never ends.</Hint></div>
+      <div className="flex flex-col gap-1 md:col-span-2"><label className="flex flex-col gap-1 text-[12px]">Influencer (tracks revenue)<input className={input} value={v.influencer} onChange={(e) => setV({ ...v, influencer: e.target.value })} placeholder="e.g. @lagosbeauty" /></label><Hint>Optional. Whose code this is, so you can see the sales they bring.</Hint></div>
       {error ? <p className="text-[13px] text-destructive md:col-span-4" role="alert">{error}</p> : null}
       <button type="submit" disabled={pending} className={cn(btn, primary, "w-fit md:col-span-4")} data-testid="create-coupon">Create coupon</button>
     </form>
@@ -282,14 +284,16 @@ export function SettingsForm({ initial }: { initial: { whatsappNumber: string; b
         <input name="whatsapp" className={input} value={v.whatsappNumber} onChange={(e) => setV({ ...v, whatsappNumber: e.target.value })} placeholder="0803 123 4567" inputMode="tel" />
         <span className="text-[12px] text-taupe">Powers the chat button on every page (free wa.me link). Leave empty to hide it.</span>
       </label>
-      <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5">
         <span className="label mb-0">Announcement banner (desktop)</span>
-        <input name="bannerDesktop" className={input} value={v.bannerDesktop} onChange={(e) => setV({ ...v, bannerDesktop: e.target.value })} maxLength={140} />
-      </label>
-      <label className="flex flex-col gap-1.5">
+        <input name="bannerDesktop" className={input} value={v.bannerDesktop} onChange={(e) => setV({ ...v, bannerDesktop: e.target.value })} maxLength={140} /></label>
+        <Hint>The thin line at the very top of every page, e.g. &ldquo;Free delivery in Lagos over ₦50,000&rdquo;. Leave empty to hide it.</Hint>
+      </div>
+      <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5">
         <span className="label mb-0">Announcement banner (mobile, shorter)</span>
-        <input name="bannerMobile" className={input} value={v.bannerMobile} onChange={(e) => setV({ ...v, bannerMobile: e.target.value })} maxLength={80} />
-      </label>
+        <input name="bannerMobile" className={input} value={v.bannerMobile} onChange={(e) => setV({ ...v, bannerMobile: e.target.value })} maxLength={80} /></label>
+        <Hint>Same message, short enough for a phone screen.</Hint>
+      </div>
       {error ? <p className="text-[13px] text-destructive" role="alert" data-testid="settings-error">{error}</p> : null}
       <button type="submit" disabled={pending} className={cn(btn, primary, "w-fit")} data-testid="save-settings">Save settings</button>
     </form>

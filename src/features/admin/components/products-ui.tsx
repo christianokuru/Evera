@@ -10,6 +10,7 @@ import { duplicateProduct, removeImage, reorderImages, saveProduct, setProductSt
 import { useConfirm } from "@/components/shared/confirm";
 import { SKIN_TYPE_LABEL, SKIN_TYPES, STEP_LABEL, STEPS, type SkinType, type Step } from "@/lib/skin";
 import { cn } from "cn";
+import { FieldGuide, Hint } from "./ui";
 
 const input = "field h-11";
 const area = "field";
@@ -152,24 +153,29 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
           <label className="flex flex-col gap-1.5"><span className={lbl}>Name</span>
             <input className={input} value={v.name} onChange={(e) => setV((x) => ({ ...x, name: e.target.value, slug: x.id ? x.slug : slugify(e.target.value) }))} required name="name" />
           </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>URL slug</span>
-            <input className={input} value={v.slug} onChange={(e) => set("slug", e.target.value)} required name="slug" />
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Tagline (one line on cards)</span>
-            <input className={input} value={v.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={160} />
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Description</span>
-            <textarea className={area} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={3000} />
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Key ingredients (comma separated)</span>
-            <input className={input} value={v.keyIngredients} onChange={(e) => set("keyIngredients", e.target.value)} maxLength={300} placeholder="15% vitamin C, ferulic acid, vitamin E" />
-          </label>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>URL slug</span>
+            <input className={input} value={v.slug} onChange={(e) => set("slug", e.target.value)} required name="slug" /></label>
+            <Hint>The end of the product link: evera…/product/<b className="font-medium">{v.slug || "your-slug"}</b>. Lowercase words with dashes. Changing it later breaks old shared links.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Tagline (one line on cards)</span>
+            <input className={input} value={v.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={160} /></label>
+            <Hint>A short line under the name on product cards, e.g. &ldquo;Brightens dark spots in 4 weeks&rdquo;.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Description</span>
+            <textarea className={area} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={3000} /></label>
+            <Hint>What it does and who it&rsquo;s for. Shown on the product page.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Key ingredients (comma separated)</span>
+            <input className={input} value={v.keyIngredients} onChange={(e) => set("keyIngredients", e.target.value)} maxLength={300} placeholder="15% vitamin C, ferulic acid, vitamin E" /></label>
+            <Hint>The 2–4 stars of the formula. Shown as highlights on the product page.</Hint>
+          </div>
           <label className="flex flex-col gap-1.5"><span className={lbl}>How to use</span>
             <textarea className={area} value={v.howToUse} onChange={(e) => set("howToUse", e.target.value)} maxLength={1000} />
           </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Full ingredients (INCI)</span>
-            <textarea className={area} value={v.ingredients} onChange={(e) => set("ingredients", e.target.value)} maxLength={3000} />
-          </label>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Full ingredients (INCI)</span>
+            <textarea className={area} value={v.ingredients} onChange={(e) => set("ingredients", e.target.value)} maxLength={3000} /></label>
+            <Hint>The full list exactly as printed on the pack (Aqua, Glycerin, …).</Hint>
+          </div>
         </section>
 
         <section className="flex flex-col gap-3 rounded-[24px] bg-cream p-5 md:p-6">
@@ -201,10 +207,21 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
               </tbody>
             </table>
           </div>
+          <FieldGuide
+            items={[
+              ["Size", "What the customer picks, e.g. 30 ml or 50 ml."],
+              ["SKU", "Your own stock code for this size. Filled in for you; customers never see it. Must be unique."],
+              ["Price ₦", "What the customer pays."],
+              ["Was ₦", "Optional old price. Shows crossed out to signal a sale. Leave empty if not on sale."],
+              ["Stock", "How many you have. At 0 it shows “Sold out”."],
+              ["On", "Untick to hide this size without deleting it."],
+            ]}
+          />
         </section>
 
         <section className="flex flex-col gap-4 rounded-[24px] bg-cream p-5 md:p-6">
           <h2 className="font-serif text-[22px]">Search engines</h2>
+          <Hint>How this product looks in Google results. Leave both empty to use the name and tagline.</Hint>
           <label className="flex flex-col gap-1.5"><span className={lbl}>SEO title <span className="text-taupe">({v.seoTitle.length}/70)</span></span>
             <input className={input} value={v.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} maxLength={70} placeholder={`${v.name} | Skincare for melanin-rich skin`} />
           </label>
@@ -216,29 +233,37 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
 
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-4 rounded-[24px] bg-cream p-5 md:p-6">
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Status</span>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Status</span>
             <select className={input} value={v.status} onChange={(e) => set("status", e.target.value as ProductFormValue["status"])} name="status">
               <option value="draft">Draft (hidden)</option><option value="active">Active (on the store)</option><option value="archived">Archived</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Category</span>
+            </select></label>
+            <Hint>Only &ldquo;Active&rdquo; products show on the store.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Category</span>
             <select className={input} value={v.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value ? Number(e.target.value) : null)}>
               <option value="">None</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Ritual step</span>
+            </select></label>
+            <Hint>The shop filter it appears under.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Ritual step</span>
             <select className={input} value={v.step} onChange={(e) => set("step", e.target.value as Step)}>
               {STEPS.map((st) => <option key={st} value={st}>{STEP_LABEL[st]}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5"><span className={lbl}>Days one unit lasts (for &ldquo;Running low?&rdquo;)</span>
-            <input className={input} type="number" min={7} max={365} value={v.daysSupply} onChange={(e) => set("daysSupply", Number(e.target.value))} />
-          </label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={v.featured} onChange={(e) => set("featured", e.target.checked)} className={box} /> Featured on the home page</label>
+            </select></label>
+            <Hint>Where it fits in a routine. Used to order products and by the skin quiz.</Hint>
+          </div>
+          <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>Days one unit lasts</span>
+            <input className={input} type="number" min={7} max={365} value={v.daysSupply} onChange={(e) => set("daysSupply", Number(e.target.value))} /></label>
+            <Hint>Roughly how long one bottle lasts. Customers get a &ldquo;Running low?&rdquo; email near that day.</Hint>
+          </div>
+          <div className="flex flex-col gap-1"><label className="flex flex-col gap-1">
+            <span className="flex items-center gap-2"><input type="checkbox" checked={v.featured} onChange={(e) => set("featured", e.target.checked)} className={box} /> Featured on the home page</span></label>
+            <Hint>Shows it in the home page picks and gives it a small boost in the skin quiz.</Hint>
+          </div>
         </section>
         <section className="flex flex-col gap-2 rounded-[24px] bg-cream p-5 md:p-6">
           <p className={lbl}>Concerns</p>
+          <Hint className="mb-1">Tick what it helps with. It then shows on those concern pages and in quiz results.</Hint>
           {concerns.map((o) => (
             <label key={o.id} className="flex items-center gap-2 text-[14px]">
               <input type="checkbox" checked={v.concernIds.includes(o.id)} onChange={(e) => set("concernIds", e.target.checked ? [...v.concernIds, o.id] : v.concernIds.filter((x) => x !== o.id))} className={box} />

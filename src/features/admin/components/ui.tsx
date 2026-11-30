@@ -53,3 +53,22 @@ export function Pager({ page, pages, href }: { page: number; pages: number; href
     </nav>
   );
 }
+
+/** A short plain-English hint under a field (shown on phones too, unlike a tooltip). */
+export function Hint({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={cn("text-[12px] leading-snug text-taupe", className)}>{children}</span>;
+}
+
+/** A short "what each box means" list for row-style forms whose boxes have no visible labels. */
+export function FieldGuide({ items }: { items: [term: string, text: string][] }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-1.5 rounded-[18px] border border-line p-4 text-[12px] leading-snug sm:grid-cols-2">
+      {items.map(([term, text]) => (
+        <div key={term}>
+          <dt className="inline font-medium text-espresso">{term}: </dt>
+          <dd className="inline text-taupe">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

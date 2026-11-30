@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BundleEditor } from "@/features/admin/components/admin-forms";
-import { AdminHeader } from "@/features/admin/components/ui";
+import { AdminHeader, FieldGuide } from "@/features/admin/components/ui";
 import { allBundles, allVariantsForPicker } from "@/features/admin/repository";
 import { requireAdmin } from "@/features/auth/session";
 import { formatNaira } from "@/lib/money";
@@ -15,6 +15,16 @@ export default async function RitualsAdmin() {
   return (
     <div className="flex flex-col gap-5">
       <AdminHeader title="Rituals" sub="Sets of products sold together below their combined price." />
+      <FieldGuide
+        items={[
+          ["Ritual name", "What customers see, e.g. The Glow Ritual."],
+          ["Slug", "The end of the page link, e.g. /rituals/glow. Filled in from the name."],
+          ["One-line promise", "A short line on the ritual card."],
+          ["Add item", "Pick each product size in the set, and how many."],
+          ["Ritual price", "What the set costs. Keep it below the products total."],
+          ["Active", "Untick to hide the set from the store."],
+        ]}
+      />
       {bundles.map((b) => (
         <BundleEditor
           key={b.id}
