@@ -7,8 +7,10 @@ import { Sheet } from "@/components/shared/sheet";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { formatNaira } from "@/lib/money";
-import { cartCount, cartSubtotal, lineHref, lineMax, type BagSnapshot, type CartLine } from "../types";
-import { changeQty, removeLine, useBag, type Adding } from "./bag-store";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { cartCount, cartSubtotal, lineHref, lineMax, type CartLine } from "../types";
+import { changeQty, refreshBag, removeLine, useBag, type Adding } from "./bag-store";
 import { FreeDeliveryBar } from "./free-delivery-bar";
 
 /* ───────────── Lines ───────────── */
@@ -114,8 +116,14 @@ function EmptyBag({ compact }: { compact: boolean }) {
 
 /* ───────────── Sheet (header) ───────────── */
 
-export function BagSheetView({ server, freeFrom, className }: { server: BagSnapshot; freeFrom: number | null; className: string }) {
-  const { lines, adding, saving } = useBag(server);
+export function BagSheetView({ serverLines, freeFrom, className }: { serverLines: CartLine[]; freeFrom: number | null; className: string }) {
+  const { lines, adding, saving } = useBag(serverLines);
+  // The header stays put between pages, so re-check the bag after each page change
+  // (an order just paid, a reorder, signing in on another tab…).
+  const pathname = usePathname();
+  useEffect(() => {
+    void refreshBag();
+  }, [pathname]);
   const count = cartCount(lines);
   const subtotal = cartSubtotal(lines);
   const isEmpty = !lines.length && !adding;
@@ -172,8 +180,8 @@ export function BagSheetView({ server, freeFrom, className }: { server: BagSnaps
 
 /* ───────────── /cart page ───────────── */
 
-export function BagPageView({ server, freeFrom }: { server: BagSnapshot; freeFrom: number | null }) {
-  const { lines, adding, saving } = useBag(server);
+export function BagPageView({ serverLines, freeFrom }: { serverLines: CartLine[]; freeFrom: number | null }) {
+  const { lines, adding, saving } = useBag(serverLines);
   if (!lines.length && !adding) return <EmptyBag compact={false} />;
   const subtotal = cartSubtotal(lines);
   return (

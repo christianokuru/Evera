@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SectionHead } from "@/components/store/bits";
 import { BagPageView } from "@/features/cart/components/bag-view";
-import { getCurrentBag } from "@/features/cart/service";
+import { getCurrentCartLines } from "@/features/cart/service";
 import { ProductGrid } from "@/features/catalogue/components/product-card";
 import { getAllProductCards } from "@/features/catalogue/repository";
 import { getFreeDeliveryFrom } from "@/features/catalogue/service";
@@ -12,14 +12,13 @@ export const metadata: Metadata = { title: "Your bag", robots: { index: false } 
 
 async function Bag() {
   await connection(); // request-time only (no database at build time)
-  const [bag, freeFrom, all] = await Promise.all([getCurrentBag(), getFreeDeliveryFrom(), getAllProductCards()]);
-  const { lines } = bag;
+  const [lines, freeFrom, all] = await Promise.all([getCurrentCartLines(), getFreeDeliveryFrom(), getAllProductCards()]);
   const inBag = new Set(lines.flatMap((l) => (l.kind === "variant" ? [l.productId] : [])));
   const suggestions = lines.length ? all.filter((p) => !inBag.has(p.id) && p.totalStock > 0 && p.step !== "body").slice(0, 4) : [];
 
   return (
     <>
-      <BagPageView server={bag} freeFrom={freeFrom} />
+      <BagPageView serverLines={lines} freeFrom={freeFrom} />
       {suggestions.length ? (
         <section className="pt-24">
           <SectionHead eyebrow="Complete your ritual" title={<>You may also <em>love</em></>} />

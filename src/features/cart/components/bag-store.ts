@@ -3,13 +3,15 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { openSheet } from "@/components/shared/sheet";
 import { toast } from "@/components/shared/toast";
-import { addToBag, getBag, setBagQty } from "../actions";
-import { lineMax, type BagSnapshot, type CartActionResult, type CartLine } from "../types";
+import { lineMax, type CartActionResult, type CartLine } from "../types";
 
 /**
- * The bag in the browser. Taps change it instantly; the server is told in the background,
- * one request at a time and in order, and its reply (the real bag) is applied once nothing
- * else is waiting. Quick repeated taps on +/− are combined into one request.
+ * The bag in the browser. Taps change it instantly; the server (/api/bag) is told in the
+ * background, one request at a time and in order, and its reply (the real bag) is shown once
+ * nothing else is waiting. Quick repeated taps on +/− are combined into one request.
+ *
+ * Freshness never depends on clocks: every local change bumps `version`, and a bag fetched
+ * from the server is only shown if no change was made while it was on its way.
  */
 
 export type Adding = { name: string };
@@ -27,38 +29,52 @@ const subscribe = (f: () => void) => {
 };
 const SERVER_STATE: State = { lines: null, adding: null, saving: false };
 
+let version = 0;
 let queue: Promise<unknown> = Promise.resolve();
 let inFlight = 0;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const idle = () => inFlight === 0 && timers.size === 0;
-/** Server time of the newest bag copy shown. Older copies (e.g. a slow page render) are ignored. */
-let shownAt = 0;
-function accept(snap: { lines?: CartLine[]; at?: number }) {
-  if (!snap.lines || !snap.at || snap.at < shownAt || !idle()) return false;
-  shownAt = snap.at;
-  set({ lines: snap.lines });
-  return true;
+
+async function call(init?: RequestInit): Promise<CartActionResult> {
+  try {
+    const res = await fetch("/api/bag", { cache: "no-store", ...init });
+    return (await res.json()) as CartActionResult;
+  } catch {
+    return { ok: false, error: "We couldn't reach the shop. Please check your connection." };
+  }
+}
+const post = (body: unknown) => call({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/** Fetch the bag and show it, unless the customer changed something meanwhile. */
+export async function refreshBag() {
+  if (!idle() || state.lines === null) return;
+  const v = version;
+  const res = await call();
+  if (res.lines && v === version && idle()) set({ lines: res.lines });
 }
 
-function send(job: () => Promise<CartActionResult>): Promise<CartActionResult> {
+function send(body: unknown): Promise<CartActionResult> {
   inFlight++;
   set({ saving: true });
-  const run = queue.then(job).catch((): CartActionResult => ({ ok: false, error: "We couldn't reach the shop. Please check your connection." }));
+  const run = queue.then(() => post(body));
   queue = run;
   return run.then(async (res) => {
     inFlight--;
     if (!res.ok) toast(res.error, "error");
-    if (res.at) shownAt = Math.max(shownAt, res.at - 1); // anything read before this save is out of date
     if (idle()) {
       // Nothing else waiting: show the bag exactly as the server has it.
-      if (!accept(res) && !res.ok) accept(await getBag().catch(() => ({})));
+      if (res.lines) set({ lines: res.lines });
+      else if (!res.ok) await refreshBag();
     }
     set({ saving: !idle() });
     return res;
   });
 }
 
-const edit = (fn: (lines: CartLine[]) => CartLine[]) => set({ lines: fn(state.lines ?? []) });
+const edit = (fn: (lines: CartLine[]) => CartLine[]) => {
+  version++;
+  set({ lines: fn(state.lines ?? []) });
+};
 
 /** Change a line's quantity now; save it shortly after the last tap. */
 export function changeQty(itemId: number, qty: number) {
@@ -74,7 +90,8 @@ export function changeQty(itemId: number, qty: number) {
     setTimeout(() => {
       timers.delete(itemId);
       const latest = state.lines?.find((l) => l.itemId === itemId)?.qty;
-      if (latest) void send(() => setBagQty(itemId, latest));
+      if (latest) void send({ op: "set", itemId, qty: latest });
+      else set({ saving: !idle() });
     }, 350),
   );
 }
@@ -86,26 +103,28 @@ export function removeLine(itemId: number) {
   const line = state.lines?.find((l) => l.itemId === itemId);
   edit((ls) => ls.filter((l) => l.itemId !== itemId));
   if (line) toast(`${line.name} removed`);
-  void send(() => setBagQty(itemId, 0));
+  void send({ op: "set", itemId, qty: 0 });
 }
 
 /** Add to bag: the bag slides open at once and fills in when the server confirms. */
 export async function addItemsToBag(items: { variantId?: number; bundleId?: number; qty: number }[], name?: string) {
+  version++;
   openSheet("bag");
   set({ adding: { name: name ?? "your selection" } });
-  const res = await send(() => addToBag(items));
+  const res = await send({ op: "add", items });
   set({ adding: null });
   if (res.ok && res.message) toast(res.message);
   return res;
 }
 
 /** The bag for rendering: the browser copy once it exists, else the server's lines. */
-export function useBag(server: BagSnapshot) {
+export function useBag(serverLines: CartLine[]) {
   const s = useSyncExternalStore(subscribe, () => state, () => SERVER_STATE);
-  // Take the server's copy on first load, and again when the page brings a newer one
-  // (sign-in, reorder, a fresh page) as long as no tap is still being saved.
   useEffect(() => {
-    accept(server);
-  }, [server]);
-  return { lines: s.lines ?? server.lines, adding: s.adding, saving: s.saving };
+    // First load: take the page's copy. Later copies may be out of date by the time
+    // they arrive, so ask the server instead.
+    if (state.lines === null) set({ lines: serverLines });
+    else void refreshBag();
+  }, [serverLines]);
+  return { lines: s.lines ?? serverLines, adding: s.adding, saving: s.saving };
 }

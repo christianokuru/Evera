@@ -16,7 +16,7 @@ async function savedQtys(page: Page) {
 
 async function addFromProduct(page: Page, slug: string) {
   await page.goto(`/product/${slug}`, { waitUntil: "networkidle" }); // page fully started
-  await page.getByTestId("add-to-bag").click();
+  await page.locator("[data-testid=add-to-bag]:visible").click();
 }
 
 for (const tag of ["", " @desktop"]) {
@@ -70,6 +70,32 @@ for (const tag of ["", " @desktop"]) {
       await expect(bag.getByText("Your bag is")).toBeVisible(INSTANT);
       await expect(page.getByTestId("bag-count")).toHaveCount(0, INSTANT);
       await expect.poll(() => savedQtys(page), { timeout: 30_000 }).toEqual([]);
+    });
+
+    test(`second item added after tapping through pages stays in the bag${tag}`, async ({ page }) => {
+      const bag = page.getByTestId("bag");
+      await page.goto("/shop", { waitUntil: "networkidle" });
+      await page.locator('main a[href="/product/glow-tonic-lactic-acid"]:visible').first().click();
+      await page.waitForURL(/glow-tonic/);
+      await page.locator("[data-testid=add-to-bag]:visible").click();
+      await expect(bag.getByTestId("line-qty")).toHaveText(["1"], { timeout: 30_000 });
+      await page.keyboard.press("Escape");
+      await expect(bag).toBeHidden();
+      // Back to the shop by the browser's back button, then another product by tapping it.
+      await page.goBack();
+      await page.waitForURL(/\/shop/);
+      await page.locator('main a[href="/product/lumiere-vitamin-c-serum"]:visible').first().click();
+      await page.waitForURL(/lumiere/);
+      await page.locator("[data-testid=add-to-bag]:visible").click();
+      await expect(bag.getByTestId("line-qty")).toHaveText(["1", "1"], { timeout: 30_000 });
+      // …and it stays there.
+      await page.waitForTimeout(4000);
+      await expect(bag.getByTestId("line-qty")).toHaveText(["1", "1"]);
+      await expect(page.getByTestId("bag-count")).toHaveText("2");
+      await expect.poll(() => savedQtys(page), { timeout: 30_000 }).toEqual([1, 1]);
+      // A fresh page load agrees.
+      await page.reload();
+      await expect(page.getByTestId("bag-count")).toHaveText("2");
     });
 
     test(`bag page: +, − and remove are instant and survive a reload${tag}`, async ({ page }) => {

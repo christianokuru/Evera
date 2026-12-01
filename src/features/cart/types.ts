@@ -27,7 +27,4 @@ export const lineHref = (l: CartLine) => (l.kind === "variant" ? `/product/${l.p
 /** Highest quantity the customer may choose for a line. */
 export const lineMax = (l: CartLine) => Math.min(MAX_LINE_QTY, Math.max(l.stock, 1));
 
-/** A server copy of the bag and when it was read (server clock), so an older copy never overwrites a newer one. */
-export type BagSnapshot = { lines: CartLine[]; at: number };
-
-export type CartActionResult = ({ ok: true; message?: string } & BagSnapshot) | { ok: false; error: string; lines?: CartLine[]; at?: number };
+export type CartActionResult = { ok: true; lines: CartLine[]; message?: string } | { ok: false; error: string; lines?: CartLine[] };

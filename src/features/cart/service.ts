@@ -91,12 +91,6 @@ export async function getCurrentCartLines() {
   return getCartLines(await readCartId());
 }
 
-/** The bag plus when it was read, for the browser copy (see bag-store). */
-export async function getCurrentBag() {
-  const lines = await getCurrentCartLines();
-  return { lines, at: Date.now() };
-}
-
 
 /** Expand cart lines into per-variant quantities (bundles → their variants). */
 export function variantDemand(lines: { kind: string; qty: number; variantId?: number; parts?: { variantId: number; qty: number }[] }[]) {
