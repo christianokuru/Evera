@@ -33,3 +33,4 @@ Read `ARCHITECTURE.md` (the approved architecture) and `README.md` (setup, deplo
 - R2 `put` needs a body of known length: buffer Images-binding output first.
 - Money inputs: `step={1}` (a `min`/`step` pair like 1/100 makes ₦15,000 "invalid").
 - Paystack adds `?trxref=…&reference=…` to the callback URL itself; retries always need a fresh reference.
+- Live Workers (compat date ≥ 2026-11) drop promises shared between requests, and Next 16 shares in-progress `"use cache"` fills across requests: a cancelled prefetch could break another visitor's page. Fixed by the `no_handle_cross_request_promise_resolution` flag plus `scripts/patch-open-next.mjs` (runs in `npm run deploy` / `preview`; fails loudly if Next changes). Deploy with `npm run deploy`, never `opennextjs-cloudflare deploy` alone.

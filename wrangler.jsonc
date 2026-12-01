@@ -7,7 +7,7 @@
 	"name": "evera",
 	"main": "worker.ts",
 	"compatibility_date": "2026-11-30",
-	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "no_handle_cross_request_promise_resolution"],
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".open-next/assets"
