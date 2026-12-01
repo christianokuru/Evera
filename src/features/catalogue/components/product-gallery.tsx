@@ -29,7 +29,7 @@ export function ProductGallery({ images, name }: { images: { id: number; url: st
       >
         {images.map((img, i) => (
           <div key={img.id} className="relative aspect-[4/5] w-full shrink-0 snap-center bg-mist">
-            <Image src={img.url} alt={img.alt} fill priority={i === 0} sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+            <Image src={img.url} alt={img.alt} fill loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
           </div>
         ))}
       </div>

@@ -31,7 +31,7 @@ export default function JournalPage() {
       />
       <Link href={`/journal/${lead.slug}`} className="group grid gap-8 md:grid-cols-2 md:items-center">
         <div className="card-photo relative aspect-[4/3]">
-          <Image src={lead.image} alt={lead.imageAlt} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" />
+          <Image src={lead.image} alt={lead.imageAlt} fill loading="eager" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" />
         </div>
         <div>
           <p className="eyebrow">

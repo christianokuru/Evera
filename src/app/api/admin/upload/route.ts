@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { updateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { adminOrNull } from "@/features/auth/session";
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       if (!p) return Response.json({ error: "Product not found." }, { status: 404 });
       const count = await db.$count(s.productImage, eq(s.productImage.productId, productId));
       const [img] = await db.insert(s.productImage).values({ productId, url, alt: p.name, sort: count }).returning();
-      updateTag("catalogue");
+      revalidateTag("catalogue", { expire: 0 }); // route handlers can't use updateTag; expire now so the store shows the photo
       return Response.json({ ok: true, url, image: img });
     }
     return Response.json({ ok: true, url });

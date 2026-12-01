@@ -212,7 +212,7 @@ export function ChangePassword() {
         if (next.length < PASSWORD_MIN) return setErr(PASSWORD_TOO_WEAK);
         start(async () => {
           const { error } = await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: true });
-          if (error) setErr(authErrorMessage(error));
+          if (error) setErr(error.code === "INVALID_PASSWORD" || error.code === "INVALID_EMAIL_OR_PASSWORD" ? "Your current password isn't right." : authErrorMessage(error));
           else {
             setCurrent("");
             setNext("");

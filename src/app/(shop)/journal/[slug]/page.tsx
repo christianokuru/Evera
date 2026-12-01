@@ -81,7 +81,7 @@ async function Article({ params }: { params: PageProps<"/journal/[slug]">["param
         lede={a.excerpt}
       />
       <div className="card-photo relative aspect-[16/9] md:aspect-[21/9]">
-        <Image src={a.image} alt={a.imageAlt} fill priority sizes="100vw" className="object-cover" />
+        <Image src={a.image} alt={a.imageAlt} fill loading="eager" fetchPriority="high" sizes="100vw" className="object-cover" />
       </div>
       <div className="mx-auto mt-14 max-w-[68ch]">
         <ArticleBody blocks={a.body} />

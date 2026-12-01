@@ -94,7 +94,7 @@ export function ConsentAndAnalytics() {
           role="dialog"
           aria-label="Cookie consent"
           data-testid="consent-banner"
-          className="panel fixed inset-x-3 bottom-[calc(var(--safe-bottom)+12px+var(--bottom-bar,0px))] z-[60] mx-auto max-w-md p-6 md:inset-x-auto md:left-6"
+          className="panel fixed inset-x-3 bottom-[calc(var(--safe-bottom)+12px+var(--bottom-bar,0px))] z-[60] mx-auto max-w-md p-6 md:inset-x-auto md:left-6 consent-banner"
         >
           <p className="eyebrow">A small note</p>
           <p className="mt-2 font-serif text-[22px] leading-tight">We use cookies to understand what you love.</p>

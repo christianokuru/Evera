@@ -27,7 +27,16 @@ const fail = (error: string): AdminResult => ({ ok: false, error });
 
 function zodFail(err: unknown): AdminResult {
   if (err instanceof z.ZodError) return fail(err.issues[0]?.message ?? "Check the form.");
-  if (err instanceof Error && /duplicate key|unique/i.test(err.message)) return fail("That slug, SKU or code is already in use.");
+  // Drizzle wraps the Postgres error, so look at the cause too.
+  const pg = (err as { cause?: { code?: string; constraint?: string } })?.cause ?? (err as { code?: string; constraint?: string });
+  const msg = err instanceof Error ? `${err.message} ${(err.cause as Error | undefined)?.message ?? ""}` : "";
+  if (pg?.code === "23505" || /duplicate key|unique/i.test(msg)) {
+    const c = pg?.constraint ?? msg;
+    if (/sku/i.test(c)) return fail("That SKU is already used by another size. Give this size its own SKU.");
+    if (/slug/i.test(c)) return fail("That URL slug is already used. Change it to something unique.");
+    if (/code/i.test(c)) return fail("That code already exists.");
+    return fail("That slug, SKU or code is already in use.");
+  }
   console.warn("[admin]", err);
   return fail("Something went wrong. Please try again.");
 }

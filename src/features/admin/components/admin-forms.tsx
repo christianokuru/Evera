@@ -143,7 +143,7 @@ export function BundleEditor({ initial, variants }: { initial: BundleValue; vari
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1"><label className="flex flex-col gap-1 text-[12px]">Ritual price ₦
-          <input className={cn(input, "w-40")} type="number" min={1} step={500} value={v.priceNaira || ""} onChange={(e) => setV({ ...v, priceNaira: Number(e.target.value) })} required /></label>
+          <input className={cn(input, "w-40")} type="number" min={1} step={1} value={v.priceNaira || ""} onChange={(e) => setV({ ...v, priceNaira: Number(e.target.value) })} required /></label>
           <Hint>Set it below the products total so the set feels like a saving.</Hint>
         </div>
         <p className="pb-3 text-[13px] text-taupe">Products total ₦{value.toLocaleString("en-NG")} · saving ₦{Math.max(0, value - v.priceNaira).toLocaleString("en-NG")}</p>
@@ -250,8 +250,8 @@ export function ZoneRow({ zone }: { zone: ZoneValue }) {
     >
       <input className={input} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Area name" aria-label="Area name" required />
       <input className={input} value={v.areas} onChange={(e) => setV({ ...v, areas: e.target.value })} placeholder="Areas covered" aria-label="Areas" />
-      <input className={input} type="number" min={0} step={100} value={v.feeNaira} onChange={(e) => setV({ ...v, feeNaira: Number(e.target.value) })} aria-label="Fee ₦" placeholder="Fee ₦" />
-      <input className={input} type="number" min={0} step={1000} value={v.freeOverNaira ?? ""} onChange={(e) => setV({ ...v, freeOverNaira: e.target.value ? Number(e.target.value) : null })} aria-label="Free over ₦" placeholder="Free over ₦" />
+      <input className={input} type="number" min={0} step={1} value={v.feeNaira} onChange={(e) => setV({ ...v, feeNaira: Number(e.target.value) })} aria-label="Fee ₦" placeholder="Fee ₦" />
+      <input className={input} type="number" min={0} step={1} value={v.freeOverNaira ?? ""} onChange={(e) => setV({ ...v, freeOverNaira: e.target.value ? Number(e.target.value) : null })} aria-label="Free over ₦" placeholder="Free over ₦" />
       <input className={input} value={v.etaText} onChange={(e) => setV({ ...v, etaText: e.target.value })} aria-label="ETA" placeholder="in 1–2 working days" />
       <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} className="size-5 accent-[var(--ev-espresso)]" /> On</label>
       <button type="submit" disabled={pending} className={cn(btn, primary)}>{zone.id ? "Save" : "Add area"}</button>

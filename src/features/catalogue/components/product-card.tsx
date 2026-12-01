@@ -17,7 +17,7 @@ export function ProductCard({ p, priority, sizes = "(min-width: 1024px) 25vw, 50
       <div className="card-photo relative aspect-[4/5]">
         <Link href={`/product/${p.slug}`} className="absolute inset-0" aria-label={p.name}>
           {p.image ? (
-            <Image src={p.image.url} alt={p.image.alt} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.03]" />
+            <Image src={p.image.url} alt={p.image.alt} fill sizes={sizes} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.03]" />
           ) : null}
           {p.hoverImage ? (
             <Image src={p.hoverImage.url} alt="" fill sizes={sizes} className="hidden object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100 md:block" />

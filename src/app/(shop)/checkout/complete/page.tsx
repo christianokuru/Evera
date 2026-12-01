@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Monogram } from "@/components/brand/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { orderDetail } from "@/features/account/repository";
+import { BagCleared } from "@/features/cart/components/bag-cleared";
 import { clearCart, readCartId } from "@/features/cart/service";
 import { PurchaseTracker, RefreshSoon } from "@/features/checkout/components/purchase-tracker";
 import { RetryPay } from "@/features/checkout/components/retry-pay";
@@ -21,15 +22,18 @@ export const metadata: Metadata = { title: "Thank you", robots: { index: false }
  */
 async function Complete({ searchParams }: { searchParams: PageProps<"/checkout/complete">["searchParams"] }) {
   const sp = await searchParams;
-  const reference = typeof sp.reference === "string" ? sp.reference.slice(0, 80) : null;
+  // Paystack sends ?trxref=…&reference=… (a value may repeat); take the first non-empty one.
+  const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.slice(0, 80) || null;
+  const reference = pick(sp.reference) ?? pick(sp.trxref);
   const lastOrder = (await cookies()).get("ev_last_order")?.value ?? null;
 
   let order = null;
+  let outcome: string | null = null;
   if (reference) {
     const pay = await findPaymentByReference(reference);
     if (pay) {
       try {
-        await settlePayment(reference);
+        outcome = (await settlePayment(reference)).outcome;
       } catch (e) {
         console.warn("[complete] verify failed", e);
       }
@@ -64,6 +68,7 @@ async function Complete({ searchParams }: { searchParams: PageProps<"/checkout/c
       <Monogram className="mx-auto w-12" />
       {paid ? (
         <>
+          <BagCleared />
           <PurchaseTracker number={order.number} value={order.totalKobo / 100} items={items.map((i) => ({ item_id: String(i.variantId ?? i.bundleId ?? i.id), item_name: i.name, price: i.unitKobo / 100, quantity: i.qty }))} />
           <p className="eyebrow mt-10">Order {order.number}</p>
           <h1 className="display-lg mt-4">
@@ -72,6 +77,15 @@ async function Complete({ searchParams }: { searchParams: PageProps<"/checkout/c
           <p className="lede mx-auto mt-5 max-w-md">
             Your payment of {formatNaira(order.totalKobo)} is confirmed. A receipt is on its way to {order.email}. We&rsquo;ll wrap your order by hand and send it {order.etaText ?? "shortly"}.
           </p>
+        </>
+      ) : status === "pending_payment" && outcome === "failed" ? (
+        <>
+          <p className="eyebrow mt-10">Order {order.number}</p>
+          <h1 className="display-md mt-4">Your payment didn&rsquo;t go through</h1>
+          <p className="lede mx-auto mt-5 max-w-md">Nothing was charged. Your items are still held for you, so you can try again with the same or another card, a bank transfer or USSD.</p>
+          <div className="mt-8 flex justify-center">
+            <RetryPay number={order.number} email={order.email} label="Try payment again" />
+          </div>
         </>
       ) : status === "pending_payment" ? (
         <>

@@ -35,7 +35,7 @@ export default function AboutPage() {
       />
       <div className="grid gap-12 md:grid-cols-2 md:items-center">
         <div className="card-photo relative aspect-[4/5]">
-          <Image src="/images/portrait-bronze.webp" alt="Woman with deep bronze skin in warm light" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+          <Image src="/images/portrait-bronze.webp" alt="Woman with deep bronze skin in warm light" fill loading="eager" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
         </div>
         <div className="prose-evera">
           <p className="font-serif text-[28px] leading-snug">Evéra began with a simple frustration: luxury skincare rarely had skin like ours in mind.</p>

@@ -5,9 +5,9 @@ import { Wordmark } from "@/components/brand/logo";
 /** Split layout: form left, photo right. On phones the photo is a short banner under an overlapping form panel. */
 export function AuthShell({ title, subtitle, image, imageAlt, children }: { title: React.ReactNode; subtitle?: string; image: string; imageAlt: string; children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh md:grid-cols-2">
+    <main id="main" data-auth-shell className="grid min-h-dvh md:grid-cols-2">
       <div className="relative h-56 md:order-2 md:h-auto">
-        <Image src={image} alt={imageAlt} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+        <Image src={image} alt={imageAlt} fill loading="eager" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-espresso/40 to-transparent md:hidden" />
         <Link href="/" aria-label="Evéra home" className="absolute top-5 left-5 text-ivory md:hidden">
           <Wordmark className="text-[20px]" />
@@ -23,6 +23,6 @@ export function AuthShell({ title, subtitle, image, imageAlt, children }: { titl
           <div className="mt-9">{children}</div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

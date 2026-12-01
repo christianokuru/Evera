@@ -357,3 +357,18 @@ html:not(.aos-on) [data-aos] {
   opacity: 1 !important;
   transform: none !important;
 }
+
+/* Sign-in / sign-up: keep the cookie banner over the photo, never over the form
+   (top on phones, where the photo is a banner; right on larger screens). */
+@media (max-width: 767px) {
+  body:has([data-auth-shell]) .consent-banner {
+    top: calc(env(safe-area-inset-top) + 12px);
+    bottom: auto;
+  }
+}
+@media (min-width: 768px) {
+  body:has([data-auth-shell]) .consent-banner {
+    left: auto;
+    right: 1.5rem;
+  }
+}

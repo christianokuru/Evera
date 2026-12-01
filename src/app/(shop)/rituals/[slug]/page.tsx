@@ -56,7 +56,7 @@ async function Ritual({ params }: { params: PageProps<"/rituals/[slug]">["params
       />
       <div className="grid gap-10 md:grid-cols-2 md:gap-16">
         <div className="card-photo relative aspect-[4/5] md:sticky md:top-28 md:self-start">
-          {b.imageUrl ? <Image src={b.imageUrl} alt={b.name} fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" /> : null}
+          {b.imageUrl ? <Image src={b.imageUrl} alt={b.name} fill loading="eager" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" /> : null}
         </div>
         <div>
           <p className="eyebrow">{b.items.length}-step ritual</p>

@@ -23,7 +23,7 @@ async function Concerns() {
         <li key={c.slug} {...aos(i % 3)}>
           <Link href={`/concerns/${c.slug}`} className="group block">
             <div className="card-photo relative aspect-[4/5]">
-              {c.imageUrl ? <Image src={c.imageUrl} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" priority={i < 2} className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" /> : null}
+              {c.imageUrl ? <Image src={c.imageUrl} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" loading={i < 2 ? "eager" : "lazy"} fetchPriority={i < 2 ? "high" : "auto"} className="object-cover transition-transform duration-[1.2s] group-hover:scale-[1.03]" /> : null}
             </div>
             <div className="mt-5 flex items-start justify-between gap-4">
               <div>

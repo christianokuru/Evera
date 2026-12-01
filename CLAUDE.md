@@ -24,3 +24,12 @@ Read `ARCHITECTURE.md` (the approved architecture) and `README.md` (setup, deplo
 - Test in the Workers runtime with `npm run preview` (not plain `wrangler dev`, which skips filling the local cache and every page fails).
 - Never commit `.env*` (except `.env.example`), `.dev.vars`, secrets or personal emails.
 - After `wrangler.jsonc` changes: `npm run cf-typegen`.
+
+## Lessons (keep)
+- The bag lives in the browser (`features/cart/components/bag-store.ts`) and saves through `/api/bag`, never Server Actions + `refresh()` (they queue behind each other and rebuild the whole page).
+- Next 16 keeps the previous page mounted but hidden: tests target `:visible` elements.
+- Above-the-fold images: `loading="eager" fetchPriority="high"` (`priority` is deprecated in Next 16).
+- Route handlers use `revalidateTag(tag, { expire: 0 })`; `updateTag` only works in Server Actions.
+- R2 `put` needs a body of known length: buffer Images-binding output first.
+- Money inputs: `step={1}` (a `min`/`step` pair like 1/100 makes ₦15,000 "invalid").
+- Paystack adds `?trxref=…&reference=…` to the callback URL itself; retries always need a fresh reference.

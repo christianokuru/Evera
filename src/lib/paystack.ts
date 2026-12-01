@@ -2,7 +2,8 @@ import "server-only";
 import { hmacHex, safeEqual } from "./crypto";
 
 /** Paystack REST via fetch (no SDK). Amounts are in kobo, currency NGN only. */
-const BASE = "https://api.paystack.co";
+// PAYSTACK_API_BASE lets local end-to-end tests use a fake Paystack; ignored in production builds.
+const BASE = (process.env.NODE_ENV !== "production" && process.env.PAYSTACK_API_BASE) || "https://api.paystack.co";
 
 export class PaystackConfigError extends Error {
   constructor() {

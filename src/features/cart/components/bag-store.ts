@@ -117,6 +117,12 @@ export async function addItemsToBag(items: { variantId?: number; bundleId?: numb
   return res;
 }
 
+/** After a paid order: the bag is empty (the header may have been drawn a moment before it was cleared). */
+export function markBagEmpty() {
+  version++;
+  set({ lines: [], adding: null });
+}
+
 /** The bag for rendering: the browser copy once it exists, else the server's lines. */
 export function useBag(serverLines: CartLine[]) {
   const s = useSyncExternalStore(subscribe, () => state, () => SERVER_STATE);

@@ -193,3 +193,19 @@ test("bag opens after adding; bag and favourites are sheets (75% of the screen o
   await page.mouse.click(5, 5); // tap outside
   await expect(fav).toBeHidden();
 });
+
+test("searching again from the shop closes the search panel", async ({ page }) => {
+  await noConsent(page);
+  await page.goto("/shop?q=serum", { waitUntil: "networkidle" });
+  const open = () => page.locator("header").getByRole("button", { name: "Search", exact: true }).first().click();
+  const panel = page.getByRole("dialog", { name: "Search" });
+  await open();
+  await panel.getByRole("searchbox").fill("sunscreen");
+  await panel.getByRole("searchbox").press("Enter");
+  await expect(page).toHaveURL(/q=sunscreen/);
+  await expect(panel).toBeHidden();
+  await open();
+  await panel.getByRole("link", { name: "Cleanser" }).click();
+  await expect(page).toHaveURL(/q=Cleanser/);
+  await expect(panel).toBeHidden();
+});

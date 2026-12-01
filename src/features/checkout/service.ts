@@ -132,18 +132,22 @@ export async function createOrder(input: CheckoutInput) {
   return result;
 }
 
-/** Start (or retry) payment for a pending order. A fresh reference when the amount changed. */
-export async function startPayment(orderId: number) {
+/**
+ * Start (or retry) payment for a pending order. Retries always get a fresh reference:
+ * Paystack refuses to initialise a reference twice, even one the customer abandoned.
+ */
+export async function startPayment(orderId: number, { fresh = false }: { fresh?: boolean } = {}) {
   const order = await repo.findOrder(orderId);
   if (!order || order.status !== "pending_payment") throw new CheckoutError("This order can't be paid.");
   if (+order.paymentExpiresAt < Date.now()) throw new CheckoutError("The payment window for this order has closed. Please place a new order.");
   let pending = await repo.latestPendingPayment(orderId);
-  if (!pending || pending.amountKobo !== order.totalKobo) pending = await repo.insertPayment(orderId, newPaymentReference(order.number), order.totalKobo);
+  if (fresh || !pending || pending.amountKobo !== order.totalKobo) pending = await repo.insertPayment(orderId, newPaymentReference(order.number), order.totalKobo);
   const init = await initializeTransaction({
     email: order.email,
     amountKobo: order.totalKobo,
     reference: pending.reference,
-    callbackUrl: `${appUrl()}/checkout/complete?reference=${encodeURIComponent(pending.reference)}`,
+    // Paystack appends ?trxref=…&reference=… itself; adding our own would send it twice.
+    callbackUrl: `${appUrl()}/checkout/complete`,
     metadata: { order_number: order.number },
   });
   return init.authorization_url;

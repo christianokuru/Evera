@@ -133,7 +133,8 @@ export default function HomePage() {
             src="/images/hero-gold-wide.webp"
             alt="Woman with deep brown skin laughing against a warm gold backdrop"
             fill
-            priority
+            loading="eager"
+            fetchPriority="high"
             sizes="(min-width: 1440px) 1360px, 100vw"
             className="object-cover object-[52%_30%]"
           />

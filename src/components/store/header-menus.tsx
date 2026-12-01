@@ -18,6 +18,17 @@ function useDialog() {
   return ref;
 }
 
+/**
+ * Close after a link is tapped or a search is sent, even when only the query changes
+ * (e.g. searching again from /shop), which the pathname effect above can't see.
+ */
+const closeOnUse = {
+  onClick: (e: React.MouseEvent<HTMLDialogElement>) => {
+    if ((e.target as HTMLElement).closest("a")) e.currentTarget.close();
+  },
+  onSubmit: (e: React.FormEvent<HTMLDialogElement>) => e.currentTarget.close(),
+};
+
 /** Full-screen menu on phones: the type is the design. */
 export function MobileMenu() {
   const ref = useDialog();
@@ -26,7 +37,7 @@ export function MobileMenu() {
       <button type="button" aria-label="Open menu" className="grid size-11 place-items-center rounded-full hover:bg-mist lg:hidden" onClick={() => ref.current?.showModal()}>
         <Menu className="size-5" strokeWidth={1.4} />
       </button>
-      <dialog ref={ref} aria-label="Menu" className="m-0 h-dvh max-h-none w-full max-w-none bg-ivory p-0 text-espresso">
+      <dialog ref={ref} aria-label="Menu" className="m-0 h-dvh max-h-none w-full max-w-none bg-ivory p-0 text-espresso" {...closeOnUse}>
         <div className="flex h-full flex-col px-5 pt-3 pb-safe">
           <div className="flex items-center justify-between">
             <Wordmark className="text-[20px]" />
@@ -75,7 +86,7 @@ export function SearchButton() {
       <button type="button" aria-label="Search" className="grid size-11 place-items-center rounded-full hover:bg-mist" onClick={() => ref.current?.showModal()}>
         <Search className="size-[19px]" strokeWidth={1.4} />
       </button>
-      <dialog ref={ref} aria-label="Search" className="mx-auto mt-0 mb-auto w-full max-w-none rounded-b-[28px] bg-ivory p-0 text-espresso backdrop:bg-espresso/40">
+      <dialog ref={ref} aria-label="Search" className="mx-auto mt-0 mb-auto w-full max-w-none rounded-b-[28px] bg-ivory p-0 text-espresso backdrop:bg-espresso/40" {...closeOnUse}>
         <div className="container-page py-6 md:py-10">
           <div className="flex items-center gap-3">
             <SearchForm className="flex-1" autoFocus />

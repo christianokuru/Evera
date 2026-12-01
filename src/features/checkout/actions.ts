@@ -153,7 +153,7 @@ export async function retryPayment(orderNumber: string, emailRaw: string): Promi
     const email = emailSchema.parse(emailRaw);
     const o = await findOrderByNumber(String(orderNumber).trim().toUpperCase());
     if (!o || o.email !== email) return { ok: false, error: "Order not found." };
-    const redirectUrl = await startPayment(o.id);
+    const redirectUrl = await startPayment(o.id, { fresh: true });
     await lastOrderCookie(o.number);
     return { ok: true, redirectUrl, orderNumber: o.number };
   } catch (err) {

@@ -53,14 +53,39 @@ export function CheckoutForm({
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
+  // The email only matters to the totals for once-per-email codes, so use it once typing
+  // has paused and it looks complete (not on every keystroke, which queued many requests).
+  const [quoteEmail, setQuoteEmail] = useState(defaults.email);
+  useEffect(() => {
+    const e = form.email.trim();
+    if (e === quoteEmail || (e && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))) return;
+    const t = setTimeout(() => setQuoteEmail(e), 600);
+    return () => clearTimeout(t);
+  }, [form.email, quoteEmail]);
+
   // Live totals from the server whenever zone, code or email changes.
   useEffect(() => {
     const n = ++qSeq.current;
     startQuote(async () => {
-      const q = await quoteCheckout({ zoneId: form.zoneId ? Number(form.zoneId) : null, code: codeApplied || null, email: form.email || null });
+      const q = await quoteCheckout({ zoneId: form.zoneId ? Number(form.zoneId) : null, code: codeApplied || null, email: quoteEmail || null });
       if (n === qSeq.current && !("error" in q)) setQuote(q);
     });
-  }, [form.zoneId, codeApplied, form.email]);
+  }, [form.zoneId, codeApplied, quoteEmail]);
+
+  // Keep anything typed before the page finished loading (slow phones): copy it into the form state.
+  useEffect(() => {
+    const typed = (k: string) => (document.getElementById(`co-${k}`) as HTMLInputElement | HTMLSelectElement | null)?.value ?? "";
+    // One-off sync from the DOM after hydration (the state can't read the DOM while rendering).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm((f) => {
+      const next = { ...f };
+      for (const k of ["email", "phone", "name", "addressLine", "city", "notes", "zoneId", "state"] as const) {
+        const v = typed(k);
+        if (v && v !== String(f[k])) next[k] = v;
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     track("begin_checkout", analytics);

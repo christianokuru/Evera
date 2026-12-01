@@ -28,6 +28,7 @@ Without `RESEND_API_KEY`, emails (and verification links) are printed in the ter
 | `npm run typecheck` / `npm run lint` | Must pass before every push |
 | `npm test` | Vitest integration tests on the Neon **dev** branch (`TEST_DATABASE_URL`) |
 | `npm run test:e2e` | Playwright (mobile first) against a running `dev` or `preview` |
+| Payment E2E | Start the app with `PAYSTACK_API_BASE=http://localhost:4010 PAYSTACK_SECRET_KEY=sk_test_fake npm run dev`, then `E2E_FAKE_PAYSTACK=1 npm run test:e2e -- e2e/payment.spec.ts` (a fake Paystack in `e2e/fake-paystack.ts`; dev only) |
 | `npm run db:generate` / `db:migrate` | Drizzle migrations |
 | `npm run seed` | Seed the dev branch (refuses the live DB) |
 | `npm run cf-typegen` | Regenerate binding types after editing `wrangler.jsonc` |

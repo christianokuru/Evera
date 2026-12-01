@@ -35,7 +35,7 @@ export async function uploadImage(bytes: Uint8Array, folder: "products" | "site"
   if (!sniffImageType(bytes)) throw new ImageValidationError("That file isn't a real image. Use a JPG, PNG, WebP or AVIF.");
 
   const { env } = getCloudflareContext();
-  let body: Uint8Array | ReadableStream = bytes;
+  let body: Uint8Array = bytes;
   let contentType = `image/${sniffImageType(bytes)}`;
   let ext = sniffImageType(bytes)!;
   try {
@@ -44,7 +44,8 @@ export async function uploadImage(bytes: Uint8Array, folder: "products" | "site"
     const info = await images.info(toStream(bytes));
     if (!("width" in info) || Math.min(info.width, info.height) < MIN_PX) throw new ImageValidationError(`Image must be at least ${MIN_PX}px on each side.`);
     const out = await images.input(toStream(bytes)).transform({ width: MAX_PX, height: MAX_PX, fit: "scale-down" }).output({ format: "image/webp", quality: 82 });
-    body = out.image();
+    // R2 only accepts streams of known length, so read the WebP fully first (≤ a few hundred KB).
+    body = new Uint8Array(await new Response(out.image()).arrayBuffer());
     contentType = "image/webp";
     ext = "webp";
   } catch (err) {

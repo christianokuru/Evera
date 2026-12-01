@@ -123,6 +123,8 @@ export type ProductFormValue = {
 };
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+/** Suggested SKU for a size, from the product's slug (EV-GLOW-TONIC-1). */
+const autoSku = (slug: string, i: number) => `EV-${slug.toUpperCase().slice(0, 30).replace(/-+$/, "") || "NEW"}-${i + 1}`;
 
 export function ProductForm({ initial, categories, concerns }: { initial: ProductFormValue; categories: { id: number; name: string }[]; concerns: { id: number; name: string }[] }) {
   const [v, setV] = useState(initial);
@@ -151,7 +153,20 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
       <div className="flex min-w-0 flex-col gap-6">
         <section className="flex flex-col gap-4 rounded-[24px] bg-cream p-5 md:p-6">
           <label className="flex flex-col gap-1.5"><span className={lbl}>Name</span>
-            <input className={input} value={v.name} onChange={(e) => setV((x) => ({ ...x, name: e.target.value, slug: x.id ? x.slug : slugify(e.target.value) }))} required name="name" />
+            <input
+              className={input}
+              value={v.name}
+              onChange={(e) =>
+                setV((x) => {
+                  if (x.id) return { ...x, name: e.target.value };
+                  // New product: link and SKUs follow the name until edited by hand.
+                  const slug = slugify(e.target.value);
+                  return { ...x, name: e.target.value, slug, variants: x.variants.map((vr, i) => (!vr.id && vr.sku === autoSku(x.slug, i) ? { ...vr, sku: autoSku(slug, i) } : vr)) };
+                })
+              }
+              required
+              name="name"
+            />
           </label>
           <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><span className={lbl}>URL slug</span>
             <input className={input} value={v.slug} onChange={(e) => set("slug", e.target.value)} required name="slug" /></label>
@@ -181,7 +196,7 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
         <section className="flex flex-col gap-3 rounded-[24px] bg-cream p-5 md:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-[22px]">Sizes & prices</h2>
-            <button type="button" onClick={() => setV((x) => ({ ...x, variants: [...x.variants, { name: "", sku: `EV-${x.slug.toUpperCase().slice(0, 30) || "NEW"}-${x.variants.length + 1}`, priceNaira: 0, compareAtNaira: null, stock: 0, active: true }] }))} className="inline-flex h-9 items-center gap-1 rounded-full bg-mist px-4 text-[13px]">
+            <button type="button" onClick={() => setV((x) => ({ ...x, variants: [...x.variants, { name: "", sku: autoSku(x.slug, x.variants.length), priceNaira: 0, compareAtNaira: null, stock: 0, active: true }] }))} className="inline-flex h-9 items-center gap-1 rounded-full bg-mist px-4 text-[13px]">
               <Plus className="size-4" /> Add size
             </button>
           </div>
@@ -193,8 +208,8 @@ export function ProductForm({ initial, categories, concerns }: { initial: Produc
                   <tr key={vr.id ?? `new-${i}`}>
                     <td className="p-1"><input className={input} value={vr.name} onChange={(e) => setVar(i, { name: e.target.value })} required aria-label="Size name" /></td>
                     <td className="p-1"><input className={input} value={vr.sku} onChange={(e) => setVar(i, { sku: e.target.value.toUpperCase() })} required aria-label="SKU" /></td>
-                    <td className="p-1"><input className={input} type="number" min={1} step="100" value={vr.priceNaira || ""} onChange={(e) => setVar(i, { priceNaira: Number(e.target.value) })} required aria-label="Price" /></td>
-                    <td className="p-1"><input className={input} type="number" min={0} step="100" value={vr.compareAtNaira ?? ""} onChange={(e) => setVar(i, { compareAtNaira: e.target.value ? Number(e.target.value) : null })} aria-label="Was price" /></td>
+                    <td className="p-1"><input className={input} type="number" min={1} step={1} value={vr.priceNaira || ""} onChange={(e) => setVar(i, { priceNaira: Number(e.target.value) })} required aria-label="Price" /></td>
+                    <td className="p-1"><input className={input} type="number" min={0} step={1} value={vr.compareAtNaira ?? ""} onChange={(e) => setVar(i, { compareAtNaira: e.target.value ? Number(e.target.value) : null })} aria-label="Was price" /></td>
                     <td className="p-1"><input className={input} type="number" min={0} value={vr.stock} onChange={(e) => setVar(i, { stock: Number(e.target.value) })} aria-label="Stock" /></td>
                     <td className="p-1 text-center"><input type="checkbox" checked={vr.active} onChange={(e) => setVar(i, { active: e.target.checked })} aria-label="Active" className={box} /></td>
                     <td className="p-1">

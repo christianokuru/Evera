@@ -9,5 +9,6 @@ export default async function teardown() {
   await pool.query(`delete from quiz_result where email like 'e2e-%'`);
   await pool.query(`delete from coupon where code like 'E2E%'`);
   await pool.query(`delete from "user" where email like 'e2e-%'`);
+  await pool.query(`delete from product where slug like 'e2e-%' and id not in (select v.product_id from product_variant v join order_item oi on oi.variant_id = v.id)`);
   await pool.end();
 }
