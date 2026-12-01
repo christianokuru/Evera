@@ -114,7 +114,8 @@ test.describe("admin", () => {
     await page.getByTestId("create-coupon").click();
     await expect(page.getByText(`Coupon ${code} created`)).toBeVisible();
 
-    // Inline stock edit
+    // Inline stock edit (start from a known value so the test can run again)
+    await q(`update product_variant set stock = 40 where product_id = (select id from product where slug = 'glow-tonic-lactic-acid')`);
     await page.goto("/admin/products?q=Glow%20Tonic");
     const stock = page.getByTestId("stock-input").first();
     await stock.fill("29");

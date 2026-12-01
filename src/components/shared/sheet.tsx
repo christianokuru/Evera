@@ -10,9 +10,14 @@ import { cn } from "cn";
 const DURATION = 600;
 const OPEN_EVENT = "ev:open-sheet";
 
-/** Open a sheet by name from anywhere (e.g. the mobile menu). */
+/** Sheets that are mounted and listening, and open requests made before their sheet was ready. */
+const ready = new Set<string>();
+const requested = new Set<string>();
+
+/** Open a sheet by name from anywhere (e.g. the mobile menu, Add to bag). */
 export function openSheet(name: string) {
-  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: name }));
+  if (ready.has(name)) window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: name }));
+  else requested.add(name); // the page is still loading: open it the moment it's ready
 }
 
 type LenisLike = { stop(): void; start(): void };
@@ -79,7 +84,10 @@ export function Sheet({
   useEffect(() => {
     const onOpen = (e: Event) => (e as CustomEvent<string>).detail === name && open();
     window.addEventListener(OPEN_EVENT, onOpen);
+    ready.add(name);
+    if (requested.delete(name)) open();
     return () => {
+      ready.delete(name);
       window.removeEventListener(OPEN_EVENT, onOpen);
       if (timer.current) clearTimeout(timer.current);
     };

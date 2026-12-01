@@ -1,13 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/features/auth/session";
 import { enforceRateLimit, RateLimitError } from "@/lib/rate-limit";
 import { qtySchema } from "@/lib/validation";
-import { addItems, CartError, setQty } from "./service";
-
-export type CartActionResult = { ok: true; message?: string; count?: number } | { ok: false; error: string };
+import { addItems, CartError, getCurrentCartLines, setQty } from "./service";
+import type { CartActionResult } from "./types";
 
 const addSchema = z
   .array(
@@ -19,11 +17,17 @@ const addSchema = z
   .min(1)
   .max(10);
 
-function fail(err: unknown): CartActionResult {
-  if (err instanceof RateLimitError || err instanceof CartError) return { ok: false, error: err.message };
+/** On failure, also send the bag as it really is so the screen can correct itself. */
+async function fail(err: unknown): Promise<CartActionResult> {
+  const lines = await getCurrentCartLines().catch(() => undefined);
+  const at = Date.now();
+  if (err instanceof RateLimitError || err instanceof CartError) return { ok: false, error: err.message, lines, at };
   console.warn("[cart]", err);
-  return { ok: false, error: "Something went wrong. Please try again." };
+  return { ok: false, error: "Something went wrong. Please try again.", lines, at };
 }
+
+// No refresh(): the bag updates itself in the browser from the lines returned here,
+// so a tap never waits for the whole page to be rebuilt.
 
 export async function addToBag(items: { variantId?: number; bundleId?: number; qty: number }[]): Promise<CartActionResult> {
   try {
@@ -31,11 +35,10 @@ export async function addToBag(items: { variantId?: number; bundleId?: number; q
     const parsed = addSchema.safeParse(items);
     if (!parsed.success) return { ok: false, error: "Choose a size first." };
     const session = await getSession();
-    const { count, capped } = await addItems(parsed.data, { userId: session?.user.id, email: session?.user.email });
-    refresh();
-    return { ok: true, message: capped ? "Added. We've capped it at what's available." : "Added to your bag", count };
+    const { lines, capped } = await addItems(parsed.data, { userId: session?.user.id, email: session?.user.email });
+    return { ok: true, lines, at: Date.now(), message: capped ? "Added. We've capped it at what's available." : undefined };
   } catch (err) {
-    return fail(err);
+    return await fail(err);
   }
 }
 
@@ -44,10 +47,19 @@ export async function setBagQty(itemId: number, qty: number): Promise<CartAction
     await enforceRateLimit("cart", 60, 60);
     const id = z.coerce.number().int().positive().parse(itemId);
     const q = z.coerce.number().int().min(0).max(10).parse(qty);
-    const note = await setQty(id, q);
-    refresh();
-    return { ok: true, message: note ?? undefined };
+    const { lines, note } = await setQty(id, q);
+    return { ok: true, lines, at: Date.now(), message: note ?? undefined };
   } catch (err) {
-    return fail(err);
+    return await fail(err);
+  }
+}
+
+/** The bag as it is now (used to resync after an error). */
+export async function getBag(): Promise<CartActionResult> {
+  try {
+    const lines = await getCurrentCartLines();
+    return { ok: true, lines, at: Date.now() };
+  } catch (err) {
+    return await fail(err);
   }
 }
