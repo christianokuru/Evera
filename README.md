@@ -37,7 +37,7 @@ Without `RESEND_API_KEY`, emails (and verification links) are printed in the ter
 
 | Binding | Resource | Purpose |
 |---|---|---|
-| `HYPERDRIVE` | Hyperdrive `evera-db` → Neon **main** | Database |
+| `HYPERDRIVE` | Hyperdrive `evera-db` → Neon **main** (query caching **off**) | Database |
 | `IMAGES_BUCKET` | R2 `evera-images` | Uploaded product photos (`/media/…`) |
 | `NEXT_INC_CACHE_R2_BUCKET` | R2 `evera-cache` | Page/data cache |
 | `NEXT_TAG_CACHE_D1` | D1 `evera-tag-cache` | Cache tags (`revalidateTag`) |
@@ -50,10 +50,18 @@ Without `RESEND_API_KEY`, emails (and verification links) are printed in the ter
 1. Migrations on live, once per new migration: `DATABASE_URL="<Neon main URL>" npx drizzle-kit migrate`
 2. Secrets (once): `npx wrangler secret put NAME` for `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAIL`, `CRON_SECRET`, `PAYSTACK_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 3. Build-time values in `.env.production` (or the shell) on the machine you deploy from: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, optional `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_CF_BEACON_TOKEN`, `NEXT_PUBLIC_MEDIA_URL`.
-4. `wrangler login`, then `npm run deploy`.
+4. `wrangler login`, then `npm run deploy`. Always use `npm run deploy`: it runs `scripts/patch-open-next.mjs` between build and deploy (see "Cloudflare must-knows").
 5. Check `https://<site>/api/health` → `{"ok":true,"database":"up"}`.
 
+## Cloudflare must-knows
+
+- **Hyperdrive query caching must stay OFF** (dashboard: Storage & Databases → Hyperdrive → `evera-db` → Settings → Caching off, or `npx wrangler hyperdrive update <id> --caching-disabled`). With it on, database reads can be up to a minute stale: bags lose newly added items, stock and orders look out of date, sign-out lags. The catalogue is already cached safely by the app.
+- **Keep the `no_handle_cross_request_promise_resolution` compatibility flag** in `wrangler.jsonc` and deploy with `npm run deploy`. Together with `scripts/patch-open-next.mjs` they stop Next.js from sharing in-progress page data between visitors, which on Workers made product pages randomly show the error screen. The patch script stops the deploy with a clear message if a Next.js upgrade changes that code.
+- Right after a deploy, the first visits build and cache each page; a rare one-off error then is possible. Re-test the live site a few minutes after deploying.
+
 ## Go-live checklist
+
+- [ ] Hyperdrive `evera-db` query caching is **off** (see above)
 
 - [ ] Paystack **live** key set; webhook URL `https://<site>/api/webhooks/paystack` saved in Paystack
 - [ ] Place a real ₦ order on a hidden test product, then refund it
